@@ -2,11 +2,14 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, useScroll, useTransform, useInView, useMotionValue, useSpring } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 
+import Birthday from "../assets/Birthday.jpeg";
+import Girl from "../assets/Girl.jpeg";
+
 // ============================================================
 // DATA
 // ============================================================
 const productsData = [
-  { id: 1, name: 'Royal Chronograph', category: 'Luxury Watches', type: 'watch', price: 12999, originalPrice: 15999, discount: 19, rating: 4.9, reviews: 234, image: 'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800', images: ['https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800','https://images.unsplash.com/photo-1622434641406-a158123450f9?w=800','https://images.unsplash.com/photo-1587836374828-4dbafa94cf0e?w=800'], brand: "Vicky's Atelier", material: 'Stainless Steel & Gold', movement: 'Automatic', waterResistant: '100m', description: 'Experience timeless elegance with our Royal Chronograph. Handcrafted with precision and refined luxury.', stock: 15, bestseller: true, featured: true },
+  { id: 1, name: 'Royal Chronograph', category: 'Luxury Watches', type: 'watch', price: 12999, originalPrice: 15999, discount: 19, rating: 4.9, reviews: 234, image: 'https://images.unsplash.com/photo-1523170335 8-f5ed11844a49?w=800', images: ['https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800','https://images.unsplash.com/photo-1622434641406-a158123450f9?w=800','https://images.unsplash.com/photo-1587836374828-4dbafa94cf0e?w=800'], brand: "Vicky's Atelier", material: 'Stainless Steel & Gold', movement: 'Automatic', waterResistant: '100m', description: 'Experience timeless elegance with our Royal Chronograph. Handcrafted with precision and refined luxury.', stock: 15, bestseller: true, featured: true },
   { id: 2, name: 'Diamond Eternity Ring', category: 'Gold Rings', type: 'jewelry', price: 8499, originalPrice: 9999, discount: 15, rating: 5.0, reviews: 189, image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800', images: ['https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800','https://images.unsplash.com/photo-1603561596112-0a132b757442?w=800','https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=800'], brand: "Vicky's Signature", material: '18K Gold', goldPurity: '18K', weight: '12g', description: 'A stunning diamond eternity ring that symbolizes endless love and unparalleled elegance.', stock: 8, bestseller: true, featured: true },
   { id: 3, name: 'Executive Gold Watch', category: "Men's Watches", type: 'watch', price: 18999, originalPrice: 22999, discount: 17, rating: 4.8, reviews: 312, image: 'https://images.unsplash.com/photo-1547996160-81dfa63595aa?w=800', images: ['https://images.unsplash.com/photo-1547996160-81dfa63595aa?w=800','https://images.unsplash.com/photo-1509048191080-d2984bad6ae5?w=800','https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=800'], brand: "Vicky's Prestige", material: '18K Gold', movement: 'Swiss Automatic', waterResistant: '50m', description: 'The ultimate statement of success, refined taste, and enduring luxury.', stock: 5, bestseller: true, featured: true },
   { id: 4, name: 'Pearl Gold Necklace', category: 'Gold Necklaces', type: 'jewelry', price: 6799, originalPrice: 7999, discount: 15, rating: 4.9, reviews: 156, image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800', images: ['https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=800','https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800','https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?w=800'], brand: "Vicky's Signature", material: '22K Gold & Pearls', goldPurity: '22K', weight: '28g', description: 'Exquisite pearl necklace crafted with the finest gold and natural pearls.', stock: 12, featured: true },
@@ -457,7 +460,7 @@ export default function Homepage() {
       <TestimonialsSection testimonials={testimonialsData} />
       <AboutSection />
       <FAQSection faqs={faqData} />
-      <NewsletterSection />
+       <MissionVisionSection/>
       <Footer scrollToSection={scrollToSection} />
 
       <AnimatePresence>
@@ -649,15 +652,27 @@ function Navigation({ cartCount, wishlistCount, setShowCart, scrollToSection, ac
 }
 
 // ============================================================
-// HERO SECTION - Fully responsive
+// HERO SECTION - Sleek Modern, Independent Text, Slide Transition
 // ============================================================
 function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
   const { scrollY } = useScroll();
-  const imgY = useTransform(scrollY, [0, 800], [0, 200]);
-  const contentY = useTransform(scrollY, [0, 600], [0, -80]);
-  const opacity = useTransform(scrollY, [0, 500], [1, 0]);
+  const imgY = useTransform(scrollY, [0, 800], [0, 150]);
+  const contentY = useTransform(scrollY, [0, 600], [0, -60]);
   const [heroSearch, setHeroSearch] = useState('');
   const [heroSuggestions, setHeroSuggestions] = useState([]);
+
+  // ===== Interchanging background images =====
+  const heroImages = [Birthday, Girl];
+  const [currentImg, setCurrentImg] = useState(0);
+  const [prevImg, setPrevImg] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPrevImg(currentImg);
+      setCurrentImg(prev => (prev + 1) % heroImages.length);
+    }, 5500);
+    return () => clearInterval(interval);
+  }, [currentImg]);
 
   useEffect(() => {
     if (!heroSearch.trim()) { setHeroSuggestions([]); return; }
@@ -669,199 +684,319 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
 
   return (
     <section id="home" className="relative min-h-screen flex items-center overflow-hidden pt-24 sm:pt-28 md:pt-32 pb-12 sm:pb-16 md:pb-20 w-full">
-      <motion.div className="absolute inset-0" style={{ y: imgY }}>
-        <div className="absolute inset-0 z-[1]" style={{ background: 'linear-gradient(135deg,rgba(7,22,45,0.96) 0%,rgba(7,22,45,0.65) 40%,rgba(11,30,61,0.98) 100%)' }} />
-        <img src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=1920" alt=""
-          className="w-full h-[120%] object-cover object-center" style={{ filter: 'saturate(0.5) brightness(0.55) contrast(1.05)' }} />
-      </motion.div>
+      
+      {/* ========== BACKGROUND IMAGE LAYER (Completely Isolated) ========== */}
+      <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 1 }}>
+        <motion.div className="absolute inset-0" style={{ y: imgY }}>
+          
+          {/* SLIDE TRANSITION: Images slide horizontally from right to left */}
+          {heroImages.map((img, i) => {
+            const isActive = i === currentImg;
+            return (
+              <motion.div
+                key={i}
+                initial={false}
+                animate={{
+                  x: isActive ? '0%' : '-100%',
+                  scale: isActive ? 1 : 1.1,
+                }}
+                transition={{
+                  x: { duration: 1.6, ease: [0.76, 0, 0.24, 1] },
+                  scale: { duration: 6, ease: 'linear' },
+                }}
+                className="absolute inset-0"
+                style={{ zIndex: isActive ? 2 : 1 }}
+              >
+                <img
+                  src={img}
+                  alt="Luxury Fashion"
+                  className="w-full h-full object-cover object-center"
+                  style={{ filter: 'brightness(0.92) contrast(1.05) saturate(1.08)' }}
+                />
+              </motion.div>
+            );
+          })}
 
-      <div className="absolute left-2 top-1/2 -translate-y-1/2 hidden lg:flex flex-col items-center gap-4 z-[3]">
-        <div className="w-px h-14 bg-gradient-to-b from-transparent to-[#E8B4B8]/40" />
-        <div className="writing-vertical text-[0.58rem] tracking-[0.5em] text-[#F4C2C2] uppercase font-light">Est. 1998</div>
-        <div className="w-px h-14 bg-gradient-to-b from-[#E8B4B8]/40 to-transparent" />
+          {/* Static dark gradient overlay for text readability - DOESN'T ANIMATE */}
+          <div className="absolute inset-0" style={{
+            zIndex: 3,
+            background: 'linear-gradient(90deg, rgba(7,22,45,0.85) 0%, rgba(7,22,45,0.55) 45%, rgba(7,22,45,0.15) 75%, rgba(7,22,45,0) 100%)'
+          }} />
+          <div className="absolute inset-0 lg:hidden" style={{
+            zIndex: 3,
+            background: 'linear-gradient(180deg, rgba(7,22,45,0.4) 0%, rgba(7,22,45,0.75) 100%)'
+          }} />
+        </motion.div>
       </div>
 
-      {[...Array(8)].map((_, i) => (
-        <motion.div key={i}
-          animate={{ opacity: [0, 1, 0], scale: [0, 1, 0], rotate: [0, 180, 360] }}
-          transition={{ duration: 4, repeat: Infinity, delay: i * 0.35, ease: 'easeInOut' }}
-          className="absolute text-[0.6rem] sm:text-[0.65rem] z-[2] pointer-events-none"
-          style={{ top: `${15 + Math.random() * 70}%`, left: `${5 + Math.random() * 90}%`, color: i % 3 === 0 ? '#F0D082' : i % 3 === 1 ? '#F4C2C2' : '#E8B4B8' }}>
-          ✦
-        </motion.div>
-      ))}
+      {/* ========== Sparkle Particles ========== */}
+      <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 5 }}>
+        {[...Array(6)].map((_, i) => (
+          <motion.div key={i}
+            animate={{ opacity: [0, 1, 0], scale: [0, 1, 0], rotate: [0, 180, 360] }}
+            transition={{ duration: 5, repeat: Infinity, delay: i * 0.5, ease: 'easeInOut' }}
+            className="absolute text-[0.7rem]"
+            style={{
+              top: `${15 + Math.random() * 70}%`,
+              left: `${5 + Math.random() * 90}%`,
+              color: i % 2 === 0 ? '#F0D082' : '#F4C2C2',
+              textShadow: '0 0 10px currentColor',
+            }}>
+            ✦
+          </motion.div>
+        ))}
+      </div>
 
-      <motion.div className="relative z-[3] w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12" style={{ opacity, y: contentY }}>
-        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-8 sm:gap-10 lg:gap-16 items-center">
-          <div className="min-w-0">
-            <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 0.3 }}
-              className="flex items-center gap-2 sm:gap-3 md:gap-4 mb-5 sm:mb-6 md:mb-8 flex-wrap">
-              <div className="w-8 sm:w-10 md:w-12 h-px bg-gradient-to-r from-transparent to-[#E8B4B8]" />
-              <span className="text-[0.55rem] sm:text-[0.58rem] md:text-[0.62rem] tracking-[0.28em] sm:tracking-[0.32em] md:tracking-[0.35em] text-[#F4C2C2] uppercase font-medium">Maison de Luxe · Since 1998</span>
+      {/* ========== Slide Progress Indicator ========== */}
+      <div className="absolute top-1/2 right-4 sm:right-6 -translate-y-1/2 hidden md:flex flex-col gap-3" style={{ zIndex: 20 }}>
+        {heroImages.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => { setPrevImg(currentImg); setCurrentImg(i); }}
+            className="relative cursor-pointer transition-all duration-500"
+            style={{
+              width: 2,
+              height: currentImg === i ? 42 : 20,
+              background: currentImg === i ? 'linear-gradient(180deg,#F0D082,#E8B4B8)' : 'rgba(255,255,255,0.4)',
+              border: 'none',
+              borderRadius: 2,
+              boxShadow: currentImg === i ? '0 0 14px rgba(240,208,130,0.7)' : 'none',
+            }}
+          />
+        ))}
+      </div>
+
+      {/* ========== STATIC CONTENT (NEVER FADES/BLURS DURING IMAGE CHANGE) ========== */}
+      <motion.div
+        className="relative w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12"
+        style={{ zIndex: 15, y: contentY }}
+      >
+        <div className="max-w-[720px]">
+          
+          {/* Top Badge */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, delay: 0.3 }}
+            className="flex items-center gap-3 sm:gap-4 mb-5 sm:mb-6 md:mb-8 flex-wrap"
+          >
+            <div className="w-10 sm:w-12 md:w-14 h-px bg-gradient-to-r from-transparent to-[#E8B4B8]" />
+            <span
+              className="text-[0.55rem] sm:text-[0.6rem] md:text-[0.65rem] tracking-[0.3em] sm:tracking-[0.35em] text-[#F4C2C2] uppercase font-semibold"
+              style={{ textShadow: '0 2px 12px rgba(0,0,0,0.9)' }}
+            >
+              Vicky_Luxe_Jewel · Since 2024
+            </span>
+          </motion.div>
+
+          {/* Main Heading */}
+          <div className="mb-5 sm:mb-6 md:mb-8">
+            <motion.div className="overflow-hidden">
+              <motion.h1
+                initial={{ y: 100, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 1, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                className="font-[Playfair_Display] font-normal leading-[0.95] tracking-[-0.02em] text-white"
+                style={{
+                  fontSize: 'clamp(2.5rem, 8vw, 6rem)',
+                  textShadow: '0 4px 30px rgba(0,0,0,0.7), 0 2px 10px rgba(0,0,0,0.5)',
+                }}
+              >
+                Elevate
+              </motion.h1>
             </motion.div>
-
-            <div className="mb-5 sm:mb-6 md:mb-8">
-              <motion.div className="overflow-hidden">
-                <motion.h1 initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 1, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                  className="font-[Playfair_Display] font-normal leading-[0.95] tracking-[-0.02em] text-white"
-                  style={{ fontSize: 'clamp(2rem, 8vw, 6.5rem)' }}>
-                  Timeless
-                </motion.h1>
-              </motion.div>
-              <motion.div className="overflow-hidden">
-                <motion.h1 initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 1, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                  className="font-[Playfair_Display] font-normal leading-[0.95] tracking-[-0.02em]"
-                  style={{ fontSize: 'clamp(2rem, 8vw, 6.5rem)' }}>
-                  <span className="text-white">Beauty. </span>
-                  <em className="g-mix italic font-semibold">Precious</em>
-                </motion.h1>
-              </motion.div>
-              <motion.div className="overflow-hidden">
-                <motion.h1 initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 1, delay: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                  className="font-[Playfair_Display] font-normal leading-[0.95] tracking-[-0.02em]"
-                  style={{ fontSize: 'clamp(2rem, 8vw, 6.5rem)' }}>
-                  <em className="g-pink italic font-semibold">Moments.</em>
-                </motion.h1>
-              </motion.div>
-            </div>
-
-            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.9 }}
-              className="font-[Cormorant_Garamond] text-[0.98rem] sm:text-[1.1rem] md:text-[1.2rem] lg:text-[1.3rem] text-[#E8E8ED]/85 leading-[1.6] sm:leading-[1.7] max-w-[540px] mb-6 sm:mb-8 md:mb-10 font-light italic">
-              Every piece tells a story — meticulously crafted by master artisans, adorned with the world's finest gems, reserved for those who understand that <span className="text-[#F4C2C2] not-italic font-normal">true luxury lives in every detail</span>.
-            </motion.p>
-
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 1.0 }}
-              className="relative max-w-[520px] mb-6 sm:mb-8 md:mb-10">
-              <div className="relative">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E8B4B8" strokeWidth="1.8" className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 opacity-80 sm:w-[18px] sm:h-[18px]"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>
-                <input
-                  type="text"
-                  value={heroSearch}
-                  onChange={e => setHeroSearch(e.target.value)}
-                  placeholder="Discover your signature piece..."
-                  onKeyDown={e => e.key === 'Enter' && onOpenSearch()}
-                  className="w-full py-3 sm:py-3.5 md:py-4 pl-10 sm:pl-11 md:pl-12 pr-20 sm:pr-24 md:pr-28 text-[0.82rem] sm:text-[0.88rem] md:text-[0.95rem] text-white rounded-full outline-none font-light tracking-wide transition-all placeholder:text-white/40 focus:shadow-[0_0_0_3px_rgba(232,180,184,0.2),0_20px_60px_rgba(0,0,0,0.3)]"
-                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(232,180,184,0.3)', backdropFilter: 'blur(24px)' }}
-                />
-                <motion.button
-                  onClick={onOpenSearch}
-                  whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                  className="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 sm:gap-2 px-2.5 sm:px-3 md:px-5 py-1.5 sm:py-2 rounded-full font-semibold text-[0.58rem] sm:text-[0.62rem] md:text-[0.7rem] tracking-[0.14em] sm:tracking-[0.15em] uppercase cursor-pointer border-none whitespace-nowrap"
-                  style={{ background: 'linear-gradient(135deg,#F0D082,#E8B4B8)', color: '#07162D' }}>
-                  Search
-                </motion.button>
-              </div>
-
-              <AnimatePresence>
-                {heroSuggestions.length > 0 && (
-                  <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-                    className="absolute top-full mt-3 left-0 right-0 rounded-2xl overflow-hidden z-50"
-                    style={{ background: 'linear-gradient(180deg,rgba(18,40,80,0.98),rgba(11,30,61,0.98))', border: '1px solid rgba(232,180,184,0.35)', boxShadow: '0 30px 80px rgba(0,0,0,0.7), 0 0 80px rgba(244,194,194,0.1)', backdropFilter: 'blur(24px)' }}>
-                    {heroSuggestions.map(product => (
-                      <div key={product.id}
-                        onClick={() => { onSelectProduct(product); setHeroSearch(''); }}
-                        className="flex items-center gap-3 px-3 sm:px-4 py-3 cursor-pointer transition-colors hover:bg-[#E8B4B8]/10 border-b border-white/5 last:border-0">
-                        <img src={product.image} alt={product.name} className="w-9 h-9 sm:w-11 sm:h-11 rounded object-cover flex-shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-[0.8rem] sm:text-[0.88rem] font-medium truncate font-[Playfair_Display] text-white">{product.name}</div>
-                          <div className="text-[0.64rem] sm:text-[0.7rem] text-white/50 truncate">{product.category}</div>
-                        </div>
-                        <div className="text-[0.82rem] sm:text-[0.92rem] font-semibold g-gold font-[Playfair_Display] flex-shrink-0 whitespace-nowrap">${product.price.toLocaleString()}</div>
-                      </div>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            <motion.div className="overflow-hidden">
+              <motion.h1
+                initial={{ y: 100, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 1, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="font-[Playfair_Display] font-normal leading-[0.95] tracking-[-0.02em]"
+                style={{
+                  fontSize: 'clamp(2.5rem, 8vw, 6rem)',
+                  textShadow: '0 4px 30px rgba(0,0,0,0.7), 0 2px 10px rgba(0,0,0,0.5)',
+                }}
+              >
+                <span className="text-white">Your </span>
+                <em className="g-mix italic font-semibold">Elegance</em>
+              </motion.h1>
             </motion.div>
-
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 1.1 }}
-              className="flex gap-2.5 sm:gap-3 md:gap-4 flex-wrap mb-8 sm:mb-10 md:mb-14">
-              <motion.button className="btn-primary" onClick={() => scrollToSection('products')} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                Shop Collection <ArrowRight size={12} />
-              </motion.button>
-              <motion.button className="btn-ghost" onClick={() => scrollToSection('categories')} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                Explore Heritage
-              </motion.button>
-            </motion.div>
-
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}
-              className="flex gap-5 sm:gap-8 md:gap-10 lg:gap-14 flex-wrap">
-              {[['50K+', 'Clients'], ['150+', 'Boutiques'], ['25', 'Years']].map(([val, lbl], i) => (
-                <div key={i}>
-                  <div className="font-[Playfair_Display] g-gold text-[1.3rem] sm:text-[1.5rem] md:text-[1.7rem] lg:text-[1.9rem] font-semibold leading-none mb-1 sm:mb-1.5">{val}</div>
-                  <div className="text-[0.5rem] sm:text-[0.55rem] md:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.26em] md:tracking-[0.28em] text-[#F4C2C2] uppercase font-medium">{lbl}</div>
-                </div>
-              ))}
+            <motion.div className="overflow-hidden">
+              <motion.h1
+                initial={{ y: 100, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 1, delay: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                className="font-[Playfair_Display] font-normal leading-[0.95] tracking-[-0.02em]"
+                style={{
+                  fontSize: 'clamp(2.5rem, 8vw, 6rem)',
+                  textShadow: '0 4px 30px rgba(0,0,0,0.7), 0 2px 10px rgba(0,0,0,0.5)',
+                }}
+              >
+                <em className="g-pink italic font-semibold">In Every Detail</em>
+              </motion.h1>
             </motion.div>
           </div>
 
-          {/* Right side - hidden on mobile/tablet */}
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.4, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="relative h-[640px] hidden lg:block">
-            <motion.div animate={{ y: [0, -20, 0] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md overflow-hidden z-[4] group cursor-pointer"
-              style={{ width: 280, height: 380, border: '1px solid rgba(232,180,184,0.4)', boxShadow: '0 60px 120px rgba(0,0,0,0.7), 0 0 80px rgba(244,194,194,0.2)' }}
-              onClick={() => onSelectProduct(productsData[1])}>
-              <img src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800" alt=""
-                className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 40%,rgba(7,22,45,0.96) 100%)' }} />
-              <div className="absolute bottom-6 left-6 right-6">
-                <div className="pill pill-rose mb-3 text-[0.55rem]">✦ Signature Piece</div>
-                <div className="font-[Playfair_Display] text-[1.3rem] font-medium mb-1 text-white">Diamond Eternity</div>
-                <div className="flex items-center gap-3 flex-wrap">
-                  <div className="g-gold text-[1.35rem] font-semibold font-[Playfair_Display]">$8,499</div>
-                  <div className="text-[0.7rem] text-white/50 line-through">$9,999</div>
-                </div>
+          {/* Description */}
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.9 }}
+            className="font-[Cormorant_Garamond] text-[1rem] sm:text-[1.1rem] md:text-[1.25rem] lg:text-[1.35rem] text-white leading-[1.6] sm:leading-[1.7] max-w-[560px] mb-6 sm:mb-8 md:mb-10 font-light italic"
+            style={{ textShadow: '0 2px 15px rgba(0,0,0,0.9), 0 1px 5px rgba(0,0,0,0.8)' }}
+          >
+            Meticulously crafted by master artisans, adorned with the world's finest gems — for those who understand{' '}
+            <span className="text-[#F4C2C2] not-italic font-normal">true luxury lives in every detail</span>.
+          </motion.p>
+
+          {/* Search Bar - NAVY BACKGROUND */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 1.0 }}
+            className="relative max-w-[540px] mb-6 sm:mb-8 md:mb-10"
+          >
+            <div className="relative">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8B4B8" strokeWidth="1.8" className="absolute left-4 top-1/2 -translate-y-1/2 z-10">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.35-4.35" />
+              </svg>
+              <input
+                type="text"
+                value={heroSearch}
+                onChange={e => setHeroSearch(e.target.value)}
+                placeholder="Discover your signature piece..."
+                onKeyDown={e => e.key === 'Enter' && onOpenSearch()}
+                className="w-full py-3.5 sm:py-4 md:py-[18px] pl-12 pr-24 sm:pr-28 md:pr-32 text-[0.88rem] sm:text-[0.92rem] md:text-[0.98rem] text-white rounded-full outline-none font-medium tracking-wide transition-all placeholder:text-white/60 placeholder:italic placeholder:font-light focus:shadow-[0_0_0_3px_rgba(232,180,184,0.3),0_20px_60px_rgba(0,0,0,0.5)]"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(7,22,45,0.92), rgba(11,30,61,0.95))',
+                  border: '1.5px solid rgba(232,180,184,0.45)',
+                  backdropFilter: 'blur(20px)',
+                  boxShadow: '0 20px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05)',
+                }}
+              />
+              <motion.button
+                onClick={onOpenSearch}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 rounded-full font-bold text-[0.62rem] sm:text-[0.68rem] md:text-[0.72rem] tracking-[0.15em] uppercase cursor-pointer border-none whitespace-nowrap"
+                style={{
+                  background: 'linear-gradient(135deg,#F0D082,#E8B4B8)',
+                  color: '#07162D',
+                  boxShadow: '0 6px 24px rgba(240,208,130,0.5)',
+                }}
+              >
+                Search
+              </motion.button>
+            </div>
+
+            <AnimatePresence>
+              {heroSuggestions.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  className="absolute top-full mt-3 left-0 right-0 rounded-2xl overflow-hidden z-50"
+                  style={{
+                    background: 'linear-gradient(180deg,rgba(18,40,80,0.98),rgba(11,30,61,0.98))',
+                    border: '1px solid rgba(232,180,184,0.35)',
+                    boxShadow: '0 30px 80px rgba(0,0,0,0.7)',
+                    backdropFilter: 'blur(24px)',
+                  }}
+                >
+                  {heroSuggestions.map(product => (
+                    <div
+                      key={product.id}
+                      onClick={() => { onSelectProduct(product); setHeroSearch(''); }}
+                      className="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-[#E8B4B8]/10 border-b border-white/5 last:border-0"
+                    >
+                      <img src={product.image} alt={product.name} className="w-10 h-10 sm:w-11 sm:h-11 rounded object-cover flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[0.85rem] sm:text-[0.9rem] font-medium truncate font-[Playfair_Display] text-white">{product.name}</div>
+                        <div className="text-[0.68rem] sm:text-[0.72rem] text-white/50 truncate">{product.category}</div>
+                      </div>
+                      <div className="text-[0.85rem] sm:text-[0.92rem] font-semibold g-gold font-[Playfair_Display] flex-shrink-0 whitespace-nowrap">${product.price.toLocaleString()}</div>
+                    </div>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+
+          {/* Buttons */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 1.1 }}
+            className="flex gap-3 sm:gap-4 flex-wrap mb-8 sm:mb-10 md:mb-14"
+          >
+            <motion.button
+              onClick={() => scrollToSection('products')}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className="flex items-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full font-bold text-[0.68rem] sm:text-[0.72rem] md:text-[0.78rem] tracking-[0.15em] uppercase cursor-pointer border-none"
+              style={{
+                background: 'linear-gradient(135deg,#F0D082,#E8B4B8)',
+                color: '#07162D',
+                boxShadow: '0 10px 30px rgba(240,208,130,0.4)',
+              }}
+            >
+              Shop Collection <ArrowRight size={12} />
+            </motion.button>
+            <motion.button
+              onClick={() => scrollToSection('categories')}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className="px-6 sm:px-7 py-3 sm:py-3.5 rounded-full font-bold text-[0.68rem] sm:text-[0.72rem] md:text-[0.78rem] tracking-[0.15em] uppercase cursor-pointer text-white"
+              style={{
+                background: 'rgba(7,22,45,0.7)',
+                border: '1.5px solid rgba(232,180,184,0.5)',
+                backdropFilter: 'blur(16px)',
+                boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
+              }}
+            >
+              Explore Heritage
+            </motion.button>
+          </motion.div>
+
+          {/* Stats */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.4 }}
+            className="flex gap-6 sm:gap-10 md:gap-14 flex-wrap"
+            style={{ textShadow: '0 2px 15px rgba(0,0,0,0.9)' }}
+          >
+            {[['50K+', 'Clients'], ['150+', 'Boutiques'], ['1+', 'Year']].map(([val, lbl], i) => (
+              <div key={i}>
+                <div className="font-[Playfair_Display] g-gold text-[1.4rem] sm:text-[1.6rem] md:text-[1.9rem] lg:text-[2.1rem] font-semibold leading-none mb-1.5">{val}</div>
+                <div className="text-[0.52rem] sm:text-[0.58rem] md:text-[0.62rem] tracking-[0.24em] sm:tracking-[0.28em] text-[#F4C2C2] uppercase font-semibold">{lbl}</div>
               </div>
-            </motion.div>
-
-            <motion.div animate={{ y: [0, -30, 0], rotate: [0, -2, 0] }} transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-              className="absolute left-0 top-[3%] rounded-md overflow-hidden z-[3] cursor-pointer group"
-              style={{ width: 170, height: 210, border: '1px solid rgba(244,194,194,0.3)', boxShadow: '0 40px 80px rgba(0,0,0,0.6)' }}
-              onClick={() => onSelectProduct(productsData[3])}>
-              <img src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=400" alt="" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 40%,rgba(7,22,45,0.92) 100%)' }} />
-              <div className="absolute bottom-4 left-4 right-4">
-                <div className="font-[Playfair_Display] text-[0.82rem] font-medium mb-0.5">Pearl Necklace</div>
-                <div className="g-rose text-[0.92rem] font-semibold font-[Playfair_Display]">$6,799</div>
-              </div>
-            </motion.div>
-
-            <motion.div animate={{ y: [0, -20, 0], rotate: [0, 2, 0] }} transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-              className="absolute right-0 bottom-[5%] rounded-md overflow-hidden z-[3] cursor-pointer group"
-              style={{ width: 160, height: 200, border: '1px solid rgba(244,194,194,0.3)', boxShadow: '0 40px 80px rgba(0,0,0,0.6)' }}
-              onClick={() => onSelectProduct(productsData[4])}>
-              <img src="https://images.unsplash.com/photo-1594534475808-b18fc33b045e?w=400" alt="" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 40%,rgba(7,22,45,0.92) 100%)' }} />
-              <div className="absolute bottom-4 left-4 right-4">
-                <div className="font-[Playfair_Display] text-[0.78rem] font-medium mb-0.5">Sapphire Watch</div>
-                <div className="g-gold text-[0.88rem] font-semibold font-[Playfair_Display]">$9,999</div>
-              </div>
-            </motion.div>
-
-            <motion.div animate={{ rotate: 360 }} transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full z-[1]"
-              style={{ width: 420, height: 420, border: '1px dashed rgba(232,180,184,0.15)' }}>
-              <div className="absolute -top-[6px] left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[#F4C2C2]" style={{ boxShadow: '0 0 25px #F4C2C2, 0 0 50px rgba(244,194,194,0.5)' }} />
-            </motion.div>
-            <motion.div animate={{ rotate: -360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full z-[1]"
-              style={{ width: 520, height: 520, border: '1px dashed rgba(212,168,87,0.12)' }}>
-              <div className="absolute -bottom-[5px] left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#D4A857]" style={{ boxShadow: '0 0 20px #D4A857, 0 0 40px rgba(212,168,87,0.4)' }} />
-            </motion.div>
-
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full blur-[60px] z-0"
-              style={{ width: 360, height: 360, background: 'radial-gradient(circle,rgba(244,194,194,0.2) 0%,rgba(232,180,184,0.12) 40%,transparent 70%)' }} />
+            ))}
           </motion.div>
         </div>
       </motion.div>
 
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8 }}
+      {/* Scroll Indicator */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.8 }}
         onClick={() => scrollToSection('categories')}
-        className="absolute bottom-4 sm:bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 sm:gap-3 cursor-pointer z-[3]">
-        <span className="text-[0.5rem] sm:text-[0.55rem] md:text-[0.58rem] tracking-[0.35em] sm:tracking-[0.4em] md:tracking-[0.5em] text-[#F4C2C2] uppercase font-[Inter] font-light">Discover</span>
-        <motion.div animate={{ y: [0, 10, 0] }} transition={{ duration: 2, repeat: Infinity }}
-          className="w-px h-6 sm:h-8 md:h-10" style={{ background: 'linear-gradient(180deg,#E8B4B8,transparent)' }} />
+        className="absolute bottom-4 sm:bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 sm:gap-3 cursor-pointer"
+        style={{ zIndex: 20 }}
+      >
+        <span
+          className="text-[0.5rem] sm:text-[0.55rem] md:text-[0.6rem] tracking-[0.4em] sm:tracking-[0.5em] text-white uppercase font-[Inter] font-medium"
+          style={{ textShadow: '0 2px 10px rgba(0,0,0,0.9)' }}
+        >
+          Discover
+        </span>
+        <motion.div
+          animate={{ y: [0, 10, 0] }}
+          transition={{ duration: 2, repeat: Infinity }}
+          className="w-px h-8 sm:h-10 md:h-12"
+          style={{ background: 'linear-gradient(180deg,#F0D082,transparent)' }}
+        />
       </motion.div>
     </section>
   );
@@ -992,9 +1127,9 @@ function StatsSection() {
   const stats = [
     { label: 'Cherished Clients', value: 50000, suffix: '+', icon: '✦' },
     { label: 'Pieces Crafted', value: 120000, suffix: '+', icon: '◈' },
-    { label: 'Countries Served', value: 150, suffix: '+', icon: '◉' },
+    { label: 'Countries Served', value: 1, suffix: '+', icon: '◉' },
     { label: 'Positive Reviews', value: 98, suffix: '%', icon: '★' },
-    { label: 'Years of Excellence', value: 25, suffix: '+', icon: '◆' },
+    { label: 'Years of Excellence', value: 1, suffix: '+', icon: '◆' },
   ];
   return (
     <section ref={ref} className="py-12 sm:py-16 md:py-24 relative z-[2] w-full" style={{ background: 'linear-gradient(180deg,transparent,rgba(244,194,194,0.03),transparent)' }}>
@@ -1292,10 +1427,6 @@ function TestimonialsSection({ testimonials }) {
     </section>
   );
 }
-
-// ============================================================
-// ABOUT - fully responsive
-// ============================================================
 function AboutSection() {
   const ref = useRef(null);
   const inView = useInView(ref, { margin: '-100px' });
@@ -1311,27 +1442,87 @@ function AboutSection() {
           <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute z-[2] hidden sm:block"
             style={{ bottom: 20, right: -15, background: 'linear-gradient(180deg,#122850,#0B1E3D)', border: '1px solid #E8B4B8', borderRadius: 4, padding: '16px 20px', boxShadow: '0 40px 80px rgba(0,0,0,0.6)' }}>
-            <div className="font-[Playfair_Display] g-mix text-[1.7rem] sm:text-[1.9rem] md:text-[2.2rem] font-semibold leading-none">25+</div>
+            <div className="font-[Playfair_Display] g-mix text-[1.7rem] sm:text-[1.9rem] md:text-[2.2rem] font-semibold leading-none">1+</div>
             <div className="text-[0.5rem] sm:text-[0.55rem] md:text-[0.58rem] tracking-[0.2em] text-[#F4C2C2] uppercase mt-1.5 sm:mt-2 font-semibold">Years of Excellence</div>
           </motion.div>
         </motion.div>
+
         <motion.div initial={{ opacity: 0, x: 40 }} animate={inView ? { opacity: 1, x: 0 } : { opacity: 0, x: 40 }} transition={{ duration: 0.9, delay: 0.2 }} className="order-1 lg:order-2">
           <span className="pill pill-rose mb-4 sm:mb-5 inline-flex">Our Heritage</span>
           <h2 className="font-[Playfair_Display] font-normal leading-[1.1] mb-4 sm:mb-5" style={{ fontSize: 'clamp(1.6rem, 4.5vw, 3.4rem)' }}>
             Crafting <em className="italic text-[#F4C2C2]">Elegance</em><br />
-            <em className="g-mix italic font-semibold">Since 1998</em>
+            <em className="g-mix italic font-semibold">Since 2024</em>
           </h2>
           <div className="divider-lux justify-start mb-5 sm:mb-7">
             <div className="line right max-w-[50px] sm:max-w-[60px]" />
             <div className="diamond" />
             <div className="line right max-w-[50px] sm:max-w-[60px]" />
           </div>
-          <p className="font-[Cormorant_Garamond] leading-[1.8] sm:leading-[1.9] text-[#E8E8ED] mb-3 sm:mb-4 italic text-[0.95rem] sm:text-[1rem] md:text-[1.1rem]">
-            At VICKY'S_LUXE_JEWEL, we believe that true luxury lies in the details. For over 25 years, we've been curating the finest collection of handcrafted jewellery and authentic gold pieces from around the world.
+
+          {/* Established Info */}
+          <p className="font-[Cormorant_Garamond] leading-[1.8] sm:leading-[1.9] text-[#F4C2C2] mb-5 sm:mb-6 text-[0.9rem] sm:text-[0.95rem] md:text-[1rem]">
+            <span className="font-semibold not-italic text-white">Established:</span> 29th November 2024 &nbsp;|&nbsp;
+            <span className="font-semibold not-italic text-white">Official Sales From:</span> 1st December 2024
           </p>
-          <p className="font-[Cormorant_Garamond] leading-[1.8] sm:leading-[1.9] text-[#E8E8ED] mb-6 sm:mb-8 italic text-[0.95rem] sm:text-[1rem] md:text-[1.1rem]">
-            Each piece is handpicked for exceptional craftsmanship, authenticity, and the ability to stand as a timeless heirloom.
-          </p>
+
+          {/* Mission Statement */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
+            transition={{ delay: 0.35 }}
+            className="mb-4 sm:mb-5 p-4 sm:p-5 rounded"
+            style={{ background: 'rgba(232,180,184,0.07)', border: '1px solid rgba(232,180,184,0.18)' }}
+          >
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-[#F4C2C2] text-[0.75rem] tracking-[0.2em] uppercase font-semibold font-[Playfair_Display]">✦ Mission</span>
+            </div>
+            <p className="font-[Cormorant_Garamond] text-[0.8rem] sm:text-[0.85rem] text-[#F4C2C2]/80 italic leading-[1.7] mb-2">
+              "And that ye study to be quiet, and to do your own business, and to work with your own hands, as we commanded you;" —{' '}
+              <span className="not-italic font-semibold text-[#F4C2C2]">1 Thessalonians 4:11</span>
+            </p>
+            <p className="font-[Cormorant_Garamond] text-[0.88rem] sm:text-[0.93rem] md:text-[0.98rem] text-[#E8E8ED] italic leading-[1.8]">
+              To design and deliver high-quality, unisex jewelry that blends elegance, durability, and individuality — helping every customer feel bold, seen, and luxuriously authentic in their own skin!!!
+            </p>
+          </motion.div>
+
+          {/* Vision Statement */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
+            transition={{ delay: 0.45 }}
+            className="mb-4 sm:mb-5 p-4 sm:p-5 rounded"
+            style={{ background: 'rgba(232,180,184,0.07)', border: '1px solid rgba(232,180,184,0.18)' }}
+          >
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-[#F4C2C2] text-[0.75rem] tracking-[0.2em] uppercase font-semibold font-[Playfair_Display]">◈ Vision</span>
+            </div>
+            <p className="font-[Cormorant_Garamond] text-[0.8rem] sm:text-[0.85rem] text-[#F4C2C2]/80 italic leading-[1.7] mb-2">
+              "And let the beauty of the LORD our God be upon us: and establish thou the work of our hands upon us; yea, the work of our hands establish thou it." —{' '}
+              <span className="not-italic font-semibold text-[#F4C2C2]">Psalms 90:17</span>
+            </p>
+            <p className="font-[Cormorant_Garamond] text-[0.88rem] sm:text-[0.93rem] md:text-[0.98rem] text-[#E8E8ED] italic leading-[1.8]">
+              To inspire self-expression and confidence through exquisite jewelry — crafted for kings, queens, and everyone born to stand out!!!
+            </p>
+          </motion.div>
+
+          {/* Motto */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
+            transition={{ delay: 0.55 }}
+            className="mb-6 sm:mb-8 text-center py-3 sm:py-4 px-4 rounded"
+            style={{ background: 'linear-gradient(135deg,rgba(244,194,194,0.1),rgba(232,180,184,0.05))', border: '1px solid rgba(232,180,184,0.25)' }}
+          >
+            <div className="text-[0.7rem] tracking-[0.25em] uppercase text-[#F4C2C2]/70 font-semibold mb-1 font-[Playfair_Display]">★ Our Motto</div>
+            <div className="font-[Playfair_Display] g-mix text-[1.1rem] sm:text-[1.2rem] md:text-[1.35rem] font-semibold italic leading-[1.4]">
+              Elevate Your Style,<br />Elevate Your Time
+            </div>
+            <div className="font-[Cormorant_Garamond] text-[0.82rem] sm:text-[0.87rem] text-[#F4C2C2]/75 italic mt-1 tracking-[0.1em]">
+              Elegance in every detail
+            </div>
+          </motion.div>
+
+          {/* Feature Icons — unchanged */}
           <div className="flex flex-col gap-3 sm:gap-4 md:gap-5">
             {[['✦', '100% Authentic', 'Certified authenticity on every piece'], ['◈', 'Lifetime Warranty', 'Comprehensive coverage on all pieces'], ['★', 'Master Craftsmanship', 'Handcrafted by expert artisans']].map(([icon, title, desc], i) => (
               <motion.div key={i} initial={{ opacity: 0, x: 20 }} animate={inView ? { opacity: 1, x: 0 } : { opacity: 0, x: 20 }} transition={{ delay: 0.4 + i * 0.12 }}
@@ -1388,45 +1579,198 @@ function FAQSection({ faqs }) {
 }
 
 // ============================================================
-// NEWSLETTER - fully responsive
+// MISSION & VISION SECTION
 // ============================================================
-function NewsletterSection() {
-  const [email, setEmail] = useState('');
-  const [done, setDone] = useState(false);
+function MissionVisionSection() {
   const ref = useRef(null);
   const inView = useInView(ref, { margin: '-100px' });
-  const submit = e => { e.preventDefault(); if (email) { setDone(true); setTimeout(() => { setDone(false); setEmail(''); }, 3000); } };
+
   return (
-    <section ref={ref} className="relative overflow-hidden z-[2] py-12 sm:py-16 md:py-24 lg:py-32 px-4 sm:px-6 w-full">
-      <div className="absolute inset-0">
-        <img src="https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=1920" alt="" className="w-full h-full object-cover" style={{ filter: 'saturate(.35) brightness(0.4)' }} />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg,rgba(7,22,45,0.94),rgba(11,30,61,0.96))' }} />
-        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at center,rgba(244,194,194,0.12) 0%,transparent 60%)' }} />
+    <section ref={ref} className="relative py-14 sm:py-20 md:py-28 lg:py-36 z-[2] w-full overflow-hidden">
+      {/* Ambient Glow */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-[10%] left-[15%] w-[300px] sm:w-[400px] md:w-[500px] h-[300px] sm:h-[400px] md:h-[500px] rounded-full blur-[80px] sm:blur-[100px]"
+          style={{ background: 'radial-gradient(circle, rgba(212,168,87,0.08) 0%, transparent 65%)' }} />
+        <div className="absolute bottom-[10%] right-[15%] w-[300px] sm:w-[400px] md:w-[500px] h-[300px] sm:h-[400px] md:h-[500px] rounded-full blur-[80px] sm:blur-[100px]"
+          style={{ background: 'radial-gradient(circle, rgba(244,194,194,0.08) 0%, transparent 65%)' }} />
       </div>
-      <motion.div initial={{ opacity: 0, y: 24 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }} transition={{ duration: 0.9 }}
-        className="relative z-[2] text-center max-w-[640px] mx-auto">
-        <span className="pill pill-rose mb-4 sm:mb-5 inline-flex">✦ Join Our Private Circle</span>
-        <h2 className="font-[Playfair_Display] font-normal mb-3 sm:mb-4 leading-[1.15]" style={{ fontSize: 'clamp(1.6rem, 4.5vw, 3.4rem)' }}>
-          The <em className="g-mix italic font-semibold">Vicky's Circle</em>
-        </h2>
-        <p className="font-[Cormorant_Garamond] text-[#E8E8ED] mb-6 sm:mb-8 md:mb-10 leading-[1.6] sm:leading-[1.7] italic text-[0.95rem] sm:text-[1rem] md:text-[1.1rem]">
-          Subscribe for exclusive access to new arrivals, private events, and luxury insights.
-        </p>
-        <form onSubmit={submit} className="flex gap-2 sm:gap-3 flex-col sm:flex-row max-w-[480px] mx-auto">
-          <input className="lux-input flex-1 w-full" type="email" placeholder="Your email address" value={email} onChange={e => setEmail(e.target.value)} required />
-          <motion.button type="submit" className="btn-primary" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>Subscribe</motion.button>
-        </form>
-        <AnimatePresence>
-          {done && (
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-              className="mt-4 text-[#F5D5D8] text-[0.82rem] sm:text-[0.85rem] inline-block"
-              style={{ padding: '10px 18px sm:12px 22px', borderRadius: 4, background: 'rgba(232,180,184,0.12)', border: '1px solid #E8B4B8' }}>
-              ✦ Welcome to the VICKY'S family!
+
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
+
+        {/* Section Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
+          transition={{ duration: 0.8 }}
+          className="text-center mb-10 sm:mb-14 md:mb-18 lg:mb-20">
+          <span className="pill pill-rose mb-3 sm:mb-4 md:mb-5 inline-flex">✦ Our Purpose</span>
+          <h2 className="font-[Playfair_Display] font-normal leading-[1.1] mb-4 sm:mb-5"
+            style={{ fontSize: 'clamp(1.7rem, 5vw, 3.8rem)' }}>
+            Guided by <em className="g-mix italic font-semibold">Faith & Craft</em>
+          </h2>
+          <div className="divider-lux">
+            <div className="line" />
+            <div className="diamond" />
+            <div className="line right" />
+          </div>
+        </motion.div>
+
+        {/* Mission + Vision Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 md:gap-8 lg:gap-10">
+
+          {/* ─── MISSION CARD ─── */}
+          <motion.div
+            initial={{ opacity: 0, x: -40 }}
+            animate={inView ? { opacity: 1, x: 0 } : { opacity: 0, x: -40 }}
+            transition={{ duration: 0.9, delay: 0.15 }}
+            whileHover={{ y: -6 }}
+            className="lux-card p-6 sm:p-8 md:p-10 lg:p-12 relative overflow-hidden group">
+
+            {/* Hover glow */}
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"
+              style={{ background: 'radial-gradient(ellipse at top left, rgba(212,168,87,0.1), transparent 60%)' }} />
+
+            {/* Bible Verse */}
+            <div className="relative mb-6 sm:mb-8 pl-5 sm:pl-7"
+              style={{ borderLeft: '2px solid rgba(212,168,87,0.35)' }}>
+              <p className="font-[Cormorant_Garamond] italic text-[0.9rem] sm:text-[1rem] md:text-[1.08rem] text-[#F5D5D8]/90 leading-[1.7] sm:leading-[1.8] mb-2">
+                "She is more precious than rubies; nothing you desire can compare with her."
+              </p>
+              <span className="text-[0.52rem] sm:text-[0.56rem] md:text-[0.6rem] tracking-[0.26em] sm:tracking-[0.3em] text-[#D4A857] uppercase font-semibold">
+                — Proverbs 3:15
+              </span>
+            </div>
+
+            {/* Icon */}
+            <motion.div
+              animate={{ rotate: [0, 4, -4, 0] }}
+              transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center mb-5 sm:mb-6"
+              style={{
+                background: 'linear-gradient(135deg, rgba(212,168,87,0.18), rgba(240,208,130,0.1))',
+                border: '1px solid rgba(212,168,87,0.4)'
+              }}>
+              <span className="text-[1.2rem] sm:text-[1.4rem] text-[#F0D082]">✦</span>
             </motion.div>
-          )}
-        </AnimatePresence>
-        <p className="mt-4 sm:mt-5 text-[0.52rem] sm:text-[0.55rem] md:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.25em] text-[#F4C2C2] uppercase font-medium">No spam · Unsubscribe anytime</p>
-      </motion.div>
+
+            {/* Title */}
+            <h3 className="font-[Playfair_Display] font-semibold mb-4 sm:mb-5 leading-tight"
+              style={{ fontSize: 'clamp(1.3rem, 3.5vw, 1.9rem)' }}>
+              <span className="text-white">Our </span>
+              <span className="g-gold">Mission</span>
+            </h3>
+
+            {/* Body */}
+            <p className="font-[Cormorant_Garamond] text-[0.9rem] sm:text-[0.98rem] md:text-[1.08rem] text-[#E8E8ED]/85 leading-[1.75] sm:leading-[1.85] italic mb-6 sm:mb-7">
+              The mission is to design and deliver high quality unisex jewellery that blends elegance, durability and individuality — helping every customer feel <span className="text-[#F0D082] not-italic font-normal">bold</span>, <span className="text-[#F0D082] not-italic font-normal">seen</span>, and <span className="text-[#F0D082] not-italic font-normal">luxuriously authentic</span> in their own skin.
+            </p>
+
+            {/* Bottom accent */}
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className="w-7 sm:w-9 h-px bg-gradient-to-r from-[#D4A857] to-transparent" />
+              <span className="text-[0.48rem] sm:text-[0.52rem] tracking-[0.3em] sm:tracking-[0.35em] text-[#F0D082]/70 uppercase font-semibold">
+                Elevate Your Style
+              </span>
+            </div>
+          </motion.div>
+
+          {/* ─── VISION CARD ─── */}
+          <motion.div
+            initial={{ opacity: 0, x: 40 }}
+            animate={inView ? { opacity: 1, x: 0 } : { opacity: 0, x: 40 }}
+            transition={{ duration: 0.9, delay: 0.3 }}
+            whileHover={{ y: -6 }}
+            className="lux-card p-6 sm:p-8 md:p-10 lg:p-12 relative overflow-hidden group">
+
+            {/* Hover glow */}
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"
+              style={{ background: 'radial-gradient(ellipse at top right, rgba(244,194,194,0.1), transparent 60%)' }} />
+
+            {/* Bible Verse */}
+            <div className="relative mb-6 sm:mb-8 pl-5 sm:pl-7"
+              style={{ borderLeft: '2px solid rgba(232,180,184,0.35)' }}>
+              <p className="font-[Cormorant_Garamond] italic text-[0.9rem] sm:text-[1rem] md:text-[1.08rem] text-[#F5D5D8]/90 leading-[1.7] sm:leading-[1.8] mb-2">
+                "But you are a chosen people, a royal priesthood, a holy nation, God's special possession, that you may declare the praises of Him who called you out of darkness."
+              </p>
+              <span className="text-[0.52rem] sm:text-[0.56rem] md:text-[0.6rem] tracking-[0.26em] sm:tracking-[0.3em] text-[#E8B4B8] uppercase font-semibold">
+                — 1 Peter 2:9
+              </span>
+            </div>
+
+            {/* Icon */}
+            <motion.div
+              animate={{ rotate: [0, -4, 4, 0] }}
+              transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center mb-5 sm:mb-6"
+              style={{
+                background: 'linear-gradient(135deg, rgba(232,180,184,0.18), rgba(244,194,194,0.1))',
+                border: '1px solid rgba(232,180,184,0.4)'
+              }}>
+              <span className="text-[1.2rem] sm:text-[1.4rem] text-[#F4C2C2]">◈</span>
+            </motion.div>
+
+            {/* Title */}
+            <h3 className="font-[Playfair_Display] font-semibold mb-4 sm:mb-5 leading-tight"
+              style={{ fontSize: 'clamp(1.3rem, 3.5vw, 1.9rem)' }}>
+              <span className="text-white">Our </span>
+              <span className="g-rose">Vision</span>
+            </h3>
+
+            {/* Body */}
+            <p className="font-[Cormorant_Garamond] text-[0.9rem] sm:text-[0.98rem] md:text-[1.08rem] text-[#E8E8ED]/85 leading-[1.75] sm:leading-[1.85] italic mb-6 sm:mb-7">
+              To inspire self-expression and confidence through exquisite jewellery crafted for <span className="text-[#F4C2C2] not-italic font-normal">kings</span>, <span className="text-[#F4C2C2] not-italic font-normal">queens</span>, and everyone <span className="text-[#F4C2C2] not-italic font-normal">born to stand out</span>.
+            </p>
+
+            {/* Bottom accent */}
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className="w-7 sm:w-9 h-px bg-gradient-to-r from-[#E8B4B8] to-transparent" />
+              <span className="text-[0.48rem] sm:text-[0.52rem] tracking-[0.3em] sm:tracking-[0.35em] text-[#F4C2C2]/70 uppercase font-semibold">
+                Elevate Your Time
+              </span>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* ─── MOTTO ─── */}
+        <motion.div
+          initial={{ opacity: 0, y: 28 }}
+          animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+          transition={{ duration: 0.9, delay: 0.55 }}
+          className="mt-10 sm:mt-14 md:mt-16 lg:mt-20 text-center">
+
+          <div className="inline-block relative">
+            {/* Soft glow behind */}
+            <div className="absolute inset-0 blur-2xl opacity-30 pointer-events-none rounded-lg"
+              style={{ background: 'linear-gradient(90deg, rgba(212,168,87,0.4), rgba(232,180,184,0.4), rgba(244,194,194,0.4))' }} />
+
+            <div className="relative lux-card px-6 sm:px-10 md:px-14 lg:px-18 py-6 sm:py-7 md:py-9 lg:py-10">
+              <div className="text-[0.48rem] sm:text-[0.52rem] md:text-[0.56rem] tracking-[0.35em] sm:tracking-[0.4em] text-[#F4C2C2] uppercase font-semibold mb-3 sm:mb-4">
+                Our Motto
+              </div>
+
+              <div className="font-[Playfair_Display] font-semibold leading-[1.3] sm:leading-[1.4]"
+                style={{ fontSize: 'clamp(1rem, 3vw, 1.7rem)' }}>
+                <span className="g-gold">Elevate Your Style</span>
+                <span className="text-white/40 mx-2 sm:mx-3">·</span>
+                <span className="g-rose">Elevate Your Time</span>
+              </div>
+
+              <div className="font-[Playfair_Display] italic font-semibold mt-2 sm:mt-3 g-mix"
+                style={{ fontSize: 'clamp(1.2rem, 4vw, 2.2rem)' }}>
+                Elegant in Every Detail
+              </div>
+
+              {/* Decorative dots */}
+              <div className="flex items-center justify-center gap-2 mt-4 sm:mt-5">
+                <div className="w-1.5 h-1.5 rounded-full bg-[#D4A857]/50" />
+                <div className="w-1.5 h-1.5 rounded-full bg-[#E8B4B8]/50" />
+                <div className="w-1.5 h-1.5 rounded-full bg-[#F4C2C2]/50" />
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+      </div>
     </section>
   );
 }
@@ -1442,7 +1786,7 @@ function Footer({ scrollToSection }) {
           <div>
             <div className="mb-4 sm:mb-5"><VickyLogo size={38} showText={true} /></div>
             <p className="font-[Cormorant_Garamond] leading-[1.75] sm:leading-[1.85] text-[#E8E8ED] mb-5 sm:mb-6 italic text-[0.88rem] sm:text-[0.92rem] md:text-[0.95rem]">
-              Curating timeless elegance since 1998. Experience the finest in handcrafted jewellery and luxury timepieces.
+              Curating timeless elegance since November 2024. Experience the finest in handcrafted jewellery and luxury timepieces.
             </p>
             <div className="flex gap-2 sm:gap-2.5">
               {['f', 'i', 't', 'y'].map((icon, i) => (
@@ -1472,8 +1816,8 @@ function Footer({ scrollToSection }) {
             </div>
           ))}
           <div>
-            <div className="text-[0.55rem] sm:text-[0.58rem] md:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.25em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">Visit Us</div>
-            {[['📍', '123 Fine Jewels Ave, New York'], ['📞', '+1 (555) 123-4567'], ['✉', 'contact@vickysluxejewel.com'], ['🕐', 'Mon–Sat: 10AM–8PM EST']].map(([icon, text], i) => (
+            <div className="text-[0.55rem] sm:text-[0.58rem] md:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.25em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">We Do</div>
+            {[['📍', 'Delivery WorldWide'], ['📞', '+2348148815954'], ['✉', 'Aghwotuoghenemudiakevwevictory@gmail.com'], ['🕐', '24 Hours Delivery']].map(([icon, text], i) => (
               <div key={i} className="flex gap-2.5 sm:gap-3 items-start mb-2.5 sm:mb-3">
                 <span className="text-[0.82rem] sm:text-[0.85rem] flex-shrink-0">{icon}</span>
                 <span className="font-[Cormorant_Garamond] leading-[1.4] sm:leading-[1.5] italic min-w-0 break-words" style={{ fontSize: '0.85rem', color: '#E8E8ED' }}>{text}</span>
@@ -1725,19 +2069,42 @@ function CartModal({ cartItems, onClose, removeFromCart, updateQuantity, subtota
 }
 
 // ============================================================
+// FIELD INPUT - defined OUTSIDE CheckoutModal to prevent remount on every keystroke
+// ============================================================
+const FI = ({ label, name, type = 'text', placeholder, required: req, value, onChange }) => (
+  <div className="mb-3 sm:mb-3.5">
+    <label className="block text-[0.5rem] sm:text-[0.55rem] md:text-[0.58rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-1.5">
+      {label}{req && <span className="text-[#F5D5D8]"> *</span>}
+    </label>
+    <input
+      className="lux-input"
+      type={type}
+      name={name}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      required={req}
+    />
+  </div>
+);
+
+// ============================================================
 // CHECKOUT MODAL - fully responsive
 // ============================================================
 function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, checkoutStep, setCheckoutStep, setOrderPlaced, setCartItems }) {
-  const [form, setForm] = useState({ fullName: '', email: '', phone: '', address: '', country: '', state: '', city: '', zipCode: '', cardNumber: '', cardName: '', expiryDate: '', cvv: '', paymentMethod: 'card' });
+  const [form, setForm] = useState({
+    fullName: '', email: '', phone: '', address: '', country: '',
+    state: '', city: '', zipCode: '', cardNumber: '', cardName: '',
+    expiryDate: '', cvv: '', paymentMethod: 'card'
+  });
   const update = e => setForm({ ...form, [e.target.name]: e.target.value });
-  const submit = e => { e.preventDefault(); if (checkoutStep < 3) setCheckoutStep(checkoutStep + 1); else { setOrderPlaced(true); setCartItems([]); } };
+  const submit = e => {
+    e.preventDefault();
+    if (checkoutStep < 3) setCheckoutStep(checkoutStep + 1);
+    else { setOrderPlaced(true); setCartItems([]); }
+  };
   const steps = ['Contact', 'Shipping', 'Payment'];
-  const FI = ({ label, name, type = 'text', placeholder, required: req }) => (
-    <div className="mb-3 sm:mb-3.5">
-      <label className="block text-[0.5rem] sm:text-[0.55rem] md:text-[0.58rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-1.5">{label}{req && <span className="text-[#F5D5D8]"> *</span>}</label>
-      <input className="lux-input" type={type} name={name} value={form[name]} onChange={update} placeholder={placeholder} required={req} />
-    </div>
-  );
+
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-[3000] flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto"
@@ -1755,9 +2122,12 @@ function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, che
           <motion.button onClick={onClose} whileHover={{ scale: 1.1, rotate: 90 }} whileTap={{ scale: 0.9 }}
             className="w-8 sm:w-9 md:w-10 h-8 sm:h-9 md:h-10 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] flex-shrink-0"
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="sm:w-[14px] sm:h-[14px]"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="sm:w-[14px] sm:h-[14px]">
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </motion.button>
         </div>
+
         <div className="flex items-center overflow-x-auto no-scrollbar p-4 sm:p-5 md:p-6" style={{ borderBottom: '1px solid rgba(232,180,184,0.15)' }}>
           {steps.map((step, i) => (
             <React.Fragment key={step}>
@@ -1771,12 +2141,17 @@ function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, che
                   }}>
                   {checkoutStep > i + 1 ? '✓' : i + 1}
                 </motion.div>
-                <span className="font-semibold tracking-[0.12em] sm:tracking-[0.14em] uppercase text-[0.6rem] sm:text-[0.65rem] md:text-[0.7rem] hidden sm:inline" style={{ color: checkoutStep >= i + 1 ? '#F5D5D8' : 'rgba(255,255,255,0.5)' }}>{step}</span>
+                <span className="font-semibold tracking-[0.12em] sm:tracking-[0.14em] uppercase text-[0.6rem] sm:text-[0.65rem] md:text-[0.7rem] hidden sm:inline"
+                  style={{ color: checkoutStep >= i + 1 ? '#F5D5D8' : 'rgba(255,255,255,0.5)' }}>{step}</span>
               </div>
-              {i < steps.length - 1 && <div className="flex-1 h-px mx-2 sm:mx-3" style={{ minWidth: 15, background: checkoutStep > i + 1 ? '#E8B4B8' : 'rgba(255,255,255,0.08)', transition: 'background .4s' }} />}
+              {i < steps.length - 1 && (
+                <div className="flex-1 h-px mx-2 sm:mx-3"
+                  style={{ minWidth: 15, background: checkoutStep > i + 1 ? '#E8B4B8' : 'rgba(255,255,255,0.08)', transition: 'background .4s' }} />
+              )}
             </React.Fragment>
           ))}
         </div>
+
         <form onSubmit={submit}>
           <div className="grid grid-cols-1 md:grid-cols-[1fr_300px]">
             <div className="p-4 sm:p-5 md:p-6">
@@ -1784,22 +2159,22 @@ function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, che
                 {checkoutStep === 1 && (
                   <motion.div key="s1" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }}>
                     <div className="text-[0.62rem] sm:text-[0.68rem] md:text-[0.7rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">Contact Information</div>
-                    <FI label="Full Name" name="fullName" required />
+                    <FI label="Full Name" name="fullName" value={form.fullName} onChange={update} required />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                      <FI label="Email" name="email" type="email" required />
-                      <FI label="Phone" name="phone" type="tel" required />
+                      <FI label="Email" name="email" type="email" value={form.email} onChange={update} required />
+                      <FI label="Phone" name="phone" type="tel" value={form.phone} onChange={update} required />
                     </div>
                   </motion.div>
                 )}
                 {checkoutStep === 2 && (
                   <motion.div key="s2" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }}>
                     <div className="text-[0.62rem] sm:text-[0.68rem] md:text-[0.7rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">Shipping Address</div>
-                    <FI label="Street Address" name="address" required />
+                    <FI label="Street Address" name="address" value={form.address} onChange={update} required />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                      <FI label="Country" name="country" required />
-                      <FI label="State" name="state" required />
-                      <FI label="City" name="city" required />
-                      <FI label="ZIP Code" name="zipCode" required />
+                      <FI label="Country" name="country" value={form.country} onChange={update} required />
+                      <FI label="State" name="state" value={form.state} onChange={update} required />
+                      <FI label="City" name="city" value={form.city} onChange={update} required />
+                      <FI label="ZIP Code" name="zipCode" value={form.zipCode} onChange={update} required />
                     </div>
                   </motion.div>
                 )}
@@ -1810,7 +2185,7 @@ function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, che
                       {[['card', '💳 Credit / Debit Card'], ['bank', '🏦 Bank Transfer'], ['mobile', '📱 Mobile Payment']].map(([val, lbl]) => (
                         <label key={val} className="flex items-center gap-3 cursor-pointer transition-all"
                           style={{
-                            padding: '12px 14px sm:13px 15px', borderRadius: 4,
+                            padding: '12px 14px', borderRadius: 4,
                             background: form.paymentMethod === val ? 'rgba(232,180,184,0.1)' : 'rgba(255,255,255,0.02)',
                             border: `1px solid ${form.paymentMethod === val ? 'rgba(232,180,184,0.45)' : 'rgba(255,255,255,0.05)'}`
                           }}>
@@ -1821,35 +2196,42 @@ function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, che
                     </div>
                     {form.paymentMethod === 'card' && (
                       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-                        <FI label="Card Number" name="cardNumber" placeholder="1234 5678 9012 3456" required />
-                        <FI label="Cardholder Name" name="cardName" required />
+                        <FI label="Card Number" name="cardNumber" placeholder="1234 5678 9012 3456" value={form.cardNumber} onChange={update} required />
+                        <FI label="Cardholder Name" name="cardName" value={form.cardName} onChange={update} required />
                         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                          <FI label="Expiry" name="expiryDate" placeholder="MM/YY" required />
-                          <FI label="CVV" name="cvv" placeholder="123" required />
+                          <FI label="Expiry" name="expiryDate" placeholder="MM/YY" value={form.expiryDate} onChange={update} required />
+                          <FI label="CVV" name="cvv" placeholder="123" value={form.cvv} onChange={update} required />
                         </div>
                       </motion.div>
                     )}
                   </motion.div>
                 )}
               </AnimatePresence>
+
               <div className="flex gap-2.5 sm:gap-3 justify-end mt-4 sm:mt-5 flex-wrap">
-                {checkoutStep > 1 && <button type="button" className="btn-ghost" onClick={() => setCheckoutStep(checkoutStep - 1)}>← Back</button>}
+                {checkoutStep > 1 && (
+                  <button type="button" className="btn-ghost" onClick={() => setCheckoutStep(checkoutStep - 1)}>← Back</button>
+                )}
                 <motion.button type="submit" className="btn-primary" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
                   {checkoutStep === 3 ? 'Place Order ✦' : 'Continue →'}
                 </motion.button>
               </div>
             </div>
+
             <div className="p-4 sm:p-5 md:p-6" style={{ borderTop: '1px solid rgba(232,180,184,0.15)', background: 'rgba(0,0,0,0.15)' }}>
               <div className="text-[0.55rem] sm:text-[0.58rem] md:text-[0.6rem] tracking-[0.2em] sm:tracking-[0.22em] text-[#F4C2C2] uppercase font-semibold mb-3 sm:mb-4">Order Summary</div>
               <div className="overflow-y-auto mb-3 sm:mb-4" style={{ maxHeight: 180 }}>
                 {cartItems.map(item => (
                   <div key={item.id} className="flex gap-2 items-center mb-2 sm:mb-2.5">
-                    <img src={item.image} alt={item.name} className="object-cover flex-shrink-0" style={{ width: 38, height: 38, borderRadius: 4, border: '1px solid rgba(232,180,184,0.2)' }} />
+                    <img src={item.image} alt={item.name} className="object-cover flex-shrink-0"
+                      style={{ width: 38, height: 38, borderRadius: 4, border: '1px solid rgba(232,180,184,0.2)' }} />
                     <div className="flex-1 min-w-0">
                       <div className="font-[Playfair_Display] font-medium mb-0.5 text-[0.72rem] sm:text-[0.75rem] truncate">{item.name}</div>
                       <div className="text-white/50 text-[0.58rem] sm:text-[0.62rem]">× {item.quantity}</div>
                     </div>
-                    <div className="font-semibold text-[#F5D5D8] text-[0.72rem] sm:text-[0.78rem] flex-shrink-0 whitespace-nowrap">${(item.price * item.quantity).toLocaleString()}</div>
+                    <div className="font-semibold text-[#F5D5D8] text-[0.72rem] sm:text-[0.78rem] flex-shrink-0 whitespace-nowrap">
+                      ${(item.price * item.quantity).toLocaleString()}
+                    </div>
                   </div>
                 ))}
               </div>
