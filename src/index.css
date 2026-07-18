@@ -218,8 +218,15 @@
   }
 
   .writing-vertical { writing-mode: vertical-rl; text-orientation: mixed; }
+
+  /* No scrollbar utility */
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
+/* ============================================================
+   EXISTING KEYFRAMES
+   ============================================================ */
 @keyframes shimmer {
   0% { background-position: 0%; }
   100% { background-position: 200%; }
@@ -241,5 +248,170 @@
   100% { background-position: 1000px 0; }
 }
 
+/* ============================================================
+   NEW KEYFRAMES — Replaces all framer-motion animations
+   ============================================================ */
+
+/* Generic fade in */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Fade in with upward slide */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Fade in with downward origin */
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Modal pop-in effect (replaces motion spring scale) */
+@keyframes modalPopIn {
+  from { opacity: 0; transform: scale(0.88) translateY(30px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Cart/side panel slide in from right */
+@keyframes slideInRightFull {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* Slide in from right (for BestSellers grid swap) */
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Cart item slide in from left */
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Checkout step slide in */
+@keyframes slideStepIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Checkout step number pulse */
+@keyframes stepPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+/* About section floating badge (replaces motion y:[0,-10,0]) */
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* Mission icon gentle rotate */
+@keyframes rotateSubtle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(4deg); }
+  75% { transform: rotate(-4deg); }
+}
+
+/* Vision icon gentle rotate (opposite direction) */
+@keyframes rotateSubtleReverse {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg); }
+  75% { transform: rotate(4deg); }
+}
+
+/* Order success modal pop */
+@keyframes successPop {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Checkmark icon pop */
+@keyframes checkPop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+/* Product image fade on thumbnail switch */
+@keyframes imgFade {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Spinning ring around order success icon */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Hero section scroll indicator bob */
+@keyframes scrollBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(10px); }
+}
+
+/* Hero sparkle particle animation */
+@keyframes sparkle {
+  0% { opacity: 0; transform: scale(0) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(180deg); }
+  100% { opacity: 0; transform: scale(0) rotate(360deg); }
+}
+
+/* Navbar slide down on page load */
+@keyframes navSlideDown {
+  from { transform: translateY(-80px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Mobile menu expand */
+@keyframes menuExpand {
+  from { max-height: 0; opacity: 0; }
+  to { max-height: 500px; opacity: 1; }
+}
+
+/* Mobile menu collapse */
+@keyframes menuCollapse {
+  from { max-height: 500px; opacity: 1; }
+  to { max-height: 0; opacity: 0; }
+}
+
+/* Search overlay slide down */
+@keyframes searchSlideIn {
+  from { opacity: 0; transform: translateY(-30px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Hero content stagger slide up */
+@keyframes heroSlideUp {
+  from { opacity: 0; transform: translateY(100px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Hero badge slide in from left */
+@keyframes heroBadgeIn {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ============================================================
+   UTILITY ANIMATION CLASSES
+   ============================================================ */
 .animate-pulse-glow { animation: pulse-glow 4s ease-in-out infinite; }
 .animate-float { animation: float 3s ease-in-out infinite; }
+.animate-floatY { animation: floatY 4s ease-in-out infinite; }
+.animate-spin { animation: spin 3s linear infinite; }
+.animate-fadeIn { animation: fadeIn 0.3s ease-out; }
+.animate-fadeInUp { animation: fadeInUp 0.5s ease-out; }
+.animate-modalPopIn { animation: modalPopIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.animate-slideInRight { animation: slideInRight 0.5s ease-out; }
+.animate-slideInLeft { animation: slideInLeft 0.3s ease-out; }
+.animate-navSlideDown { animation: navSlideDown 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+.animate-heroSlideUp { animation: heroSlideUp 1s cubic-bezier(0.16, 1, 0.3, 1); }
+.animate-sparkle { animation: sparkle 5s ease-in-out infinite; }
+.animate-scrollBob { animation: scrollBob 2s ease-in-out infinite; }

@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform, useInView, useMotionValue, useSpring } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 
 import Birthday from "../assets/Birthday.jpeg";
-import Girl from "../assets/Girl.jpeg";
 
 // ============================================================
 // DATA
@@ -99,8 +97,7 @@ function VickyLogo({ size = 40, showText = false, compact = false }) {
 // MAGNETIC CURSOR (desktop only)
 // ============================================================
 function MagneticCursor() {
-  const x = useMotionValue(-100), y = useMotionValue(-100);
-  const sx = useSpring(x, { stiffness: 200, damping: 25 }), sy = useSpring(y, { stiffness: 200, damping: 25 });
+  const [pos, setPos] = useState({ x: -100, y: -100 });
   const [hovering, setHovering] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -110,22 +107,47 @@ function MagneticCursor() {
 
   useEffect(() => {
     if (!isDesktop) return;
-    const fn = e => { x.set(e.clientX); y.set(e.clientY); };
-    const enter = e => { if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.closest('button') || e.target.closest('a')) setHovering(true); };
-    const leave = e => { if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.closest('button') || e.target.closest('a')) setHovering(false); };
+    const fn = e => setPos({ x: e.clientX, y: e.clientY });
+    const enter = e => {
+      if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.closest('button') || e.target.closest('a'))
+        setHovering(true);
+    };
+    const leave = e => {
+      if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.closest('button') || e.target.closest('a'))
+        setHovering(false);
+    };
     window.addEventListener('mousemove', fn);
     window.addEventListener('mouseover', enter);
     window.addEventListener('mouseout', leave);
-    return () => { window.removeEventListener('mousemove', fn); window.removeEventListener('mouseover', enter); window.removeEventListener('mouseout', leave); };
+    return () => {
+      window.removeEventListener('mousemove', fn);
+      window.removeEventListener('mouseover', enter);
+      window.removeEventListener('mouseout', leave);
+    };
   }, [isDesktop]);
 
   if (!isDesktop) return null;
+
   return (
     <>
-      <motion.div style={{ left: sx, top: sy, x: '-50%', y: '-50%', scale: hovering ? 0 : 1 }}
-        className="fixed w-1 h-1 rounded-full bg-[#F4C2C2] z-[9999] pointer-events-none" />
-      <motion.div style={{ left: sx, top: sy, x: '-50%', y: '-50%', scale: hovering ? 1.8 : 1 }}
-        className="fixed w-10 h-10 rounded-full border border-[#E8B4B8]/50 z-[9998] pointer-events-none transition-transform" />
+      <div
+        style={{
+          left: pos.x,
+          top: pos.y,
+          transform: `translate(-50%, -50%) scale(${hovering ? 0 : 1})`,
+          transition: 'transform 0.2s ease',
+        }}
+        className="fixed w-1 h-1 rounded-full bg-[#F4C2C2] z-[9999] pointer-events-none"
+      />
+      <div
+        style={{
+          left: pos.x,
+          top: pos.y,
+          transform: `translate(-50%, -50%) scale(${hovering ? 1.8 : 1})`,
+          transition: 'left 0.12s ease, top 0.12s ease, transform 0.2s ease',
+        }}
+        className="fixed w-10 h-10 rounded-full border border-[#E8B4B8]/50 z-[9998] pointer-events-none"
+      />
     </>
   );
 }
@@ -146,9 +168,6 @@ function SceneBackground() {
   );
 }
 
-// ============================================================
-// GLOBAL SEARCH OVERLAY - fully responsive
-// ============================================================
 function GlobalSearchOverlay({ isOpen, onClose, onSelectProduct }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -207,152 +226,158 @@ function GlobalSearchOverlay({ isOpen, onClose, onSelectProduct }) {
 
   const trendingItems = productsData.filter(p => p.bestseller).slice(0, 4);
 
+  if (!isOpen) return null;
+
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}
-          onClick={onClose}
-          className="fixed inset-0 z-[5000] flex items-start justify-center px-3 sm:px-6 pt-16 sm:pt-24 pb-4 sm:pb-6 overflow-y-auto"
-          style={{ background: 'rgba(7,22,45,0.94)', backdropFilter: 'blur(24px)' }}>
-          <motion.div initial={{ opacity: 0, y: -30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -20, scale: 0.96 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            onClick={e => e.stopPropagation()}
-            className="w-full max-w-[760px] rounded-lg overflow-hidden"
-            style={{ background: 'linear-gradient(180deg,rgba(18,40,80,0.98),rgba(11,30,61,0.98))', border: '1px solid rgba(232,180,184,0.25)', boxShadow: '0 60px 140px rgba(0,0,0,0.8), 0 0 100px rgba(244,194,194,0.1)' }}>
-            <div className="flex items-center gap-2 sm:gap-4 px-3 sm:px-6 py-3 sm:py-5 border-b border-white/5">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8B4B8" strokeWidth="1.8" className="opacity-80 flex-shrink-0 sm:w-5 sm:h-5"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>
-              <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)}
-                placeholder="Search jewels..."
-                className="flex-1 bg-transparent border-none outline-none text-white text-[0.88rem] sm:text-[1.05rem] font-[Inter] font-light tracking-wide min-w-0" />
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                {query && (
-                  <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} onClick={() => setQuery('')}
-                    className="w-6 h-6 rounded flex items-center justify-center text-white/50 border-none cursor-pointer"
-                    style={{ background: 'rgba(255,255,255,0.06)' }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-                  </motion.button>
-                )}
-                <span className="search-kbd hidden sm:inline-flex">ESC</span>
-              </div>
-            </div>
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[5000] flex items-start justify-center px-3 sm:px-6 pt-16 sm:pt-24 pb-4 sm:pb-6 overflow-y-auto"
+      style={{ background: 'rgba(7,22,45,0.94)', backdropFilter: 'blur(24px)' }}>
+      <div
+        onClick={e => e.stopPropagation()}
+        className="w-full max-w-[760px] rounded-lg overflow-hidden"
+        style={{ background: 'linear-gradient(180deg,rgba(18,40,80,0.98),rgba(11,30,61,0.98))', border: '1px solid rgba(232,180,184,0.25)', boxShadow: '0 60px 140px rgba(0,0,0,0.8), 0 0 100px rgba(244,194,194,0.1)' }}>
 
-            <div className="flex gap-1.5 sm:gap-2 px-3 sm:px-6 py-2.5 sm:py-3.5 border-b border-white/3 overflow-x-auto no-scrollbar">
-              {filters.map(f => (
-                <motion.button key={f} onClick={() => setActiveFilter(f)} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.96 }}
-                  className="px-2.5 sm:px-4 py-1.5 rounded-full text-[0.58rem] sm:text-[0.66rem] font-semibold tracking-[0.12em] sm:tracking-[0.14em] uppercase whitespace-nowrap cursor-pointer transition-all flex-shrink-0"
-                  style={{
-                    border: '1px solid',
-                    borderColor: activeFilter === f ? 'rgba(232,180,184,0.5)' : 'rgba(255,255,255,0.06)',
-                    background: activeFilter === f ? 'linear-gradient(135deg,rgba(232,180,184,0.15),rgba(244,194,194,0.1))' : 'transparent',
-                    color: activeFilter === f ? '#F5D5D8' : 'rgba(255,255,255,0.4)'
-                  }}>{f}</motion.button>
-              ))}
-            </div>
+        {/* Search Input */}
+        <div className="flex items-center gap-2 sm:gap-4 px-3 sm:px-6 py-3 sm:py-5 border-b border-white/5">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8B4B8" strokeWidth="1.8" className="opacity-80 flex-shrink-0 sm:w-5 sm:h-5"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>
+          <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)}
+            placeholder="Search jewels..."
+            className="flex-1 bg-transparent border-none outline-none text-white text-[0.88rem] sm:text-[1.05rem] font-[Inter] font-light tracking-wide min-w-0" />
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            {query && (
+              <button onClick={() => setQuery('')}
+                className="w-6 h-6 rounded flex items-center justify-center text-white/50 border-none cursor-pointer"
+                style={{ background: 'rgba(255,255,255,0.06)' }}>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+              </button>
+            )}
+            <span className="search-kbd hidden sm:inline-flex">ESC</span>
+          </div>
+        </div>
 
-            <div className="max-h-[400px] sm:max-h-[540px] overflow-y-auto no-scrollbar">
-              {query.trim() && (
-                <div className="p-2 sm:p-3 pb-4">
-                  {results.length > 0 ? (
-                    <>
-                      <div className="text-[0.55rem] sm:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.24em] text-white/30 uppercase font-bold px-3 pt-2 pb-2 sm:pb-3">
-                        {results.length} result{results.length !== 1 ? 's' : ''}
+        {/* Filters */}
+        <div className="flex gap-1.5 sm:gap-2 px-3 sm:px-6 py-2.5 sm:py-3.5 border-b border-white/3 overflow-x-auto no-scrollbar">
+          {filters.map(f => (
+            <button key={f} onClick={() => setActiveFilter(f)}
+              className="px-2.5 sm:px-4 py-1.5 rounded-full text-[0.58rem] sm:text-[0.66rem] font-semibold tracking-[0.12em] sm:tracking-[0.14em] uppercase whitespace-nowrap cursor-pointer transition-all flex-shrink-0"
+              style={{
+                border: '1px solid',
+                borderColor: activeFilter === f ? 'rgba(232,180,184,0.5)' : 'rgba(255,255,255,0.06)',
+                background: activeFilter === f ? 'linear-gradient(135deg,rgba(232,180,184,0.15),rgba(244,194,194,0.1))' : 'transparent',
+                color: activeFilter === f ? '#F5D5D8' : 'rgba(255,255,255,0.4)'
+              }}>{f}</button>
+          ))}
+        </div>
+
+        {/* Results */}
+        <div className="max-h-[400px] sm:max-h-[540px] overflow-y-auto no-scrollbar">
+          {query.trim() && (
+            <div className="p-2 sm:p-3 pb-4">
+              {results.length > 0 ? (
+                <>
+                  <div className="text-[0.55rem] sm:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.24em] text-white/30 uppercase font-bold px-3 pt-2 pb-2 sm:pb-3">
+                    {results.length} result{results.length !== 1 ? 's' : ''}
+                  </div>
+                  {results.map((product, i) => (
+                    <div key={product.id} className="search-result-item"
+                      style={{ background: i === focused ? 'linear-gradient(90deg,rgba(232,180,184,0.08),transparent)' : 'transparent', borderColor: i === focused ? 'rgba(232,180,184,0.3)' : 'transparent' }}
+                      onClick={() => { onSelectProduct(product); onClose(); }}
+                      onMouseEnter={() => setFocused(i)}>
+                      <div className="w-11 h-11 sm:w-14 sm:h-14 rounded overflow-hidden flex-shrink-0 border border-white/8">
+                        <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
                       </div>
-                      {results.map((product, i) => (
-                        <motion.div key={product.id} className="search-result-item"
-                          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-                          style={{ background: i === focused ? 'linear-gradient(90deg,rgba(232,180,184,0.08),transparent)' : 'transparent', borderColor: i === focused ? 'rgba(232,180,184,0.3)' : 'transparent' }}
-                          onClick={() => { onSelectProduct(product); onClose(); }}
-                          onMouseEnter={() => setFocused(i)}>
-                          <div className="w-11 h-11 sm:w-14 sm:h-14 rounded overflow-hidden flex-shrink-0 border border-white/8">
-                            <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1 flex-wrap">
-                              <div className="text-[0.8rem] sm:text-[0.94rem] font-semibold truncate font-[Playfair_Display]">{highlight(product.name, query)}</div>
-                              {product.bestseller && <span className="pill pill-gold text-[0.5rem] px-1.5 py-0.5">★</span>}
-                              {product.discount > 0 && <span className="pill pill-rose text-[0.5rem] px-1.5 py-0.5">−{product.discount}%</span>}
-                            </div>
-                            <div className="text-[0.62rem] sm:text-[0.72rem] text-white/50 font-light truncate">{highlight(product.category, query)} · {highlight(product.brand, query)}</div>
-                          </div>
-                          <div className="text-right flex-shrink-0">
-                            <div className="font-[Playfair_Display] g-gold text-[0.85rem] sm:text-[1.1rem] font-semibold whitespace-nowrap">${product.price.toLocaleString()}</div>
-                          </div>
-                        </motion.div>
-                      ))}
-                    </>
-                  ) : (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-10 sm:py-14 px-4 sm:px-6">
-                      <div className="text-3xl sm:text-4xl mb-3 opacity-30 text-[#F4C2C2]">◈</div>
-                      <div className="text-[0.85rem] sm:text-[0.98rem] font-medium mb-2 font-[Playfair_Display]">No results for "{query}"</div>
-                      <div className="text-[0.7rem] sm:text-[0.75rem] text-white/30">Try searching by name, category, or material</div>
-                    </motion.div>
-                  )}
-                </div>
-              )}
-
-              {!query.trim() && (
-                <div>
-                  <div className="pt-3 sm:pt-5 px-3 sm:px-6 pb-2">
-                    <div className="text-[0.55rem] sm:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase font-bold mb-2 sm:mb-3">Recent Searches</div>
-                    <div className="flex gap-1.5 sm:gap-2 flex-wrap">
-                      {recentSearches.map((s, i) => (
-                        <motion.button key={i} onClick={() => setQuery(s)} whileHover={{ scale: 1.05, y: -1 }} whileTap={{ scale: 0.96 }}
-                          className="px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[0.65rem] sm:text-[0.74rem] cursor-pointer font-[Inter] transition-all"
-                          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(232,180,184,0.15)', color: '#F5D5D8' }}>
-                          {s}
-                        </motion.button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="pt-3 sm:pt-5 px-3 sm:px-6 pb-2">
-                    <div className="text-[0.55rem] sm:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase font-bold mb-2 sm:mb-3">Browse Categories</div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
-                      {categoriesData.slice(0, 8).map((cat, i) => (
-                        <motion.button key={i} onClick={() => setQuery(cat.name)} whileHover={{ scale: 1.06, y: -3 }} whileTap={{ scale: 0.96 }}
-                          className="p-2 sm:p-3.5 rounded cursor-pointer text-center transition-all"
-                          style={{ background: 'rgba(232,180,184,0.03)', border: '1px solid rgba(232,180,184,0.1)' }}>
-                          <div className="text-base sm:text-xl mb-1 text-[#F4C2C2]">{cat.icon}</div>
-                          <div className="text-[0.55rem] sm:text-[0.62rem] text-white/60 font-medium leading-tight">{cat.name}</div>
-                        </motion.button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="pt-3 sm:pt-5 px-3 sm:px-6 pb-4 sm:pb-6">
-                    <div className="text-[0.55rem] sm:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase font-bold mb-2 sm:mb-3">Trending Now</div>
-                    {trendingItems.map((product, i) => (
-                      <motion.div key={product.id} className="search-result-item"
-                        initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06 }}
-                        onClick={() => { onSelectProduct(product); onClose(); }}>
-                        <div className="w-9 h-9 sm:w-11 sm:h-11 rounded overflow-hidden flex-shrink-0 border border-white/8">
-                          <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1 flex-wrap">
+                          <div className="text-[0.8rem] sm:text-[0.94rem] font-semibold truncate font-[Playfair_Display]">{highlight(product.name, query)}</div>
+                          {product.bestseller && <span className="pill pill-gold text-[0.5rem] px-1.5 py-0.5">★</span>}
+                          {product.discount > 0 && <span className="pill pill-rose text-[0.5rem] px-1.5 py-0.5">−{product.discount}%</span>}
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-[0.78rem] sm:text-[0.88rem] font-semibold mb-0.5 font-[Playfair_Display] truncate">{product.name}</div>
-                          <div className="text-[0.62rem] sm:text-[0.68rem] text-white/50 truncate">{product.category}</div>
-                        </div>
-                        <div className="font-[Playfair_Display] g-gold text-[0.82rem] sm:text-[0.98rem] font-semibold flex-shrink-0 whitespace-nowrap">${product.price.toLocaleString()}</div>
-                      </motion.div>
-                    ))}
-                  </div>
+                        <div className="text-[0.62rem] sm:text-[0.72rem] text-white/50 font-light truncate">{highlight(product.category, query)} · {highlight(product.brand, query)}</div>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <div className="font-[Playfair_Display] g-gold text-[0.85rem] sm:text-[1.1rem] font-semibold whitespace-nowrap">${product.price.toLocaleString()}</div>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <div className="text-center py-10 sm:py-14 px-4 sm:px-6">
+                  <div className="text-3xl sm:text-4xl mb-3 opacity-30 text-[#F4C2C2]">◈</div>
+                  <div className="text-[0.85rem] sm:text-[0.98rem] font-medium mb-2 font-[Playfair_Display]">No results for "{query}"</div>
+                  <div className="text-[0.7rem] sm:text-[0.75rem] text-white/30">Try searching by name, category, or material</div>
                 </div>
               )}
             </div>
+          )}
 
-            <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 border-t border-white/3 flex items-center justify-between gap-2" style={{ background: 'rgba(0,0,0,0.25)' }}>
-              <div className="flex items-center gap-2 min-w-0">
-                <VickyLogo size={20} />
-                <span className="text-[0.58rem] sm:text-[0.65rem] text-white/30 tracking-[0.12em] font-light hidden sm:inline truncate">VICKY'S Search</span>
+          {!query.trim() && (
+            <div>
+              {/* Recent Searches */}
+              <div className="pt-3 sm:pt-5 px-3 sm:px-6 pb-2">
+                <div className="text-[0.55rem] sm:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase font-bold mb-2 sm:mb-3">Recent Searches</div>
+                <div className="flex gap-1.5 sm:gap-2 flex-wrap">
+                  {recentSearches.map((s, i) => (
+                    <button key={i} onClick={() => setQuery(s)}
+                      className="px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[0.65rem] sm:text-[0.74rem] cursor-pointer font-[Inter] transition-all"
+                      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(232,180,184,0.15)', color: '#F5D5D8' }}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-                <span className="search-kbd">⌘</span>
-                <span className="search-kbd">K</span>
-                <span className="text-[0.55rem] sm:text-[0.62rem] text-white/30 hidden sm:inline">anywhere</span>
+
+              {/* Browse Categories */}
+              <div className="pt-3 sm:pt-5 px-3 sm:px-6 pb-2">
+                <div className="text-[0.55rem] sm:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase font-bold mb-2 sm:mb-3">Browse Categories</div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
+                  {categoriesData.slice(0, 8).map((cat, i) => (
+                    <button key={i} onClick={() => setQuery(cat.name)}
+                      className="p-2 sm:p-3.5 rounded cursor-pointer text-center transition-all"
+                      style={{ background: 'rgba(232,180,184,0.03)', border: '1px solid rgba(232,180,184,0.1)' }}>
+                      <div className="text-base sm:text-xl mb-1 text-[#F4C2C2]">{cat.icon}</div>
+                      <div className="text-[0.55rem] sm:text-[0.62rem] text-white/60 font-medium leading-tight">{cat.name}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Trending Now */}
+              <div className="pt-3 sm:pt-5 px-3 sm:px-6 pb-4 sm:pb-6">
+                <div className="text-[0.55rem] sm:text-[0.6rem] tracking-[0.22em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase font-bold mb-2 sm:mb-3">Trending Now</div>
+                {trendingItems.map((product, i) => (
+                  <div key={product.id} className="search-result-item"
+                    onClick={() => { onSelectProduct(product); onClose(); }}>
+                    <div className="w-9 h-9 sm:w-11 sm:h-11 rounded overflow-hidden flex-shrink-0 border border-white/8">
+                      <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[0.78rem] sm:text-[0.88rem] font-semibold mb-0.5 font-[Playfair_Display] truncate">{product.name}</div>
+                      <div className="text-[0.62rem] sm:text-[0.68rem] text-white/50 truncate">{product.category}</div>
+                    </div>
+                    <div className="font-[Playfair_Display] g-gold text-[0.82rem] sm:text-[0.98rem] font-semibold flex-shrink-0 whitespace-nowrap">${product.price.toLocaleString()}</div>
+                  </div>
+                ))}
               </div>
             </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 border-t border-white/3 flex items-center justify-between gap-2" style={{ background: 'rgba(0,0,0,0.25)' }}>
+          <div className="flex items-center gap-2 min-w-0">
+            <VickyLogo size={20} />
+            <span className="text-[0.58rem] sm:text-[0.65rem] text-white/30 tracking-[0.12em] font-light hidden sm:inline truncate">VICKY'S Search</span>
+          </div>
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <span className="search-kbd">⌘</span>
+            <span className="search-kbd">K</span>
+            <span className="text-[0.55rem] sm:text-[0.62rem] text-white/30 hidden sm:inline">anywhere</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
   );
 }
 
@@ -374,8 +399,22 @@ export default function Homepage() {
   const [checkoutStep, setCheckoutStep] = useState(1);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [showSearchOverlay, setShowSearchOverlay] = useState(false);
-  const { scrollYProgress } = useScroll();
   const navigate = useNavigate();
+
+
+  const [scrollYProgress, setScrollYProgress] = useState(0);
+
+useEffect(() => {
+  const handleScroll = () => {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = docHeight > 0 ? scrollTop / docHeight : 0;
+    setScrollYProgress(progress);
+  };
+  window.addEventListener('scroll', handleScroll);
+  return () => window.removeEventListener('scroll', handleScroll);
+}, []);
+
 
   useEffect(() => {
     const fn = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); setShowSearchOverlay(true); } };
@@ -463,15 +502,15 @@ export default function Homepage() {
        <MissionVisionSection/>
       <Footer scrollToSection={scrollToSection} />
 
-      <AnimatePresence>
+      
         {selectedProduct && <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} addToCart={addToCart} toggleWishlist={toggleWishlist} isInWishlist={wishlist.some(i => i.id === selectedProduct.id)} onBackToHome={handleBackToHome} />}
         {showCart && <CartModal cartItems={cartItems} onClose={() => setShowCart(false)} removeFromCart={removeFromCart} updateQuantity={updateQuantity} subtotal={subtotal} tax={tax} shipping={shipping} total={total} setShowCheckout={setShowCheckout} />}
         {showCheckout && <CheckoutModal cartItems={cartItems} onClose={() => setShowCheckout(false)} subtotal={subtotal} tax={tax} shipping={shipping} total={total} checkoutStep={checkoutStep} setCheckoutStep={setCheckoutStep} setOrderPlaced={setOrderPlaced} setCartItems={setCartItems} />}
         {orderPlaced && <OrderSuccessModal onClose={() => { setOrderPlaced(false); setShowCheckout(false); setCheckoutStep(1); }} />}
-      </AnimatePresence>
+      
 
-      <motion.div className="fixed top-0 left-0 right-0 h-[2px] z-[10000] origin-left"
-        style={{ background: 'linear-gradient(90deg,#A67F30,#D4A857,#E8B4B8,#F4C2C2)', scaleX: scrollYProgress }} />
+           <div className="fixed top-0 left-0 right-0 h-[2px] z-[10000] origin-left"
+        style={{ background: 'linear-gradient(90deg,#A67F30,#D4A857,#E8B4B8,#F4C2C2)', transform: `scaleX(${scrollYProgress})` }} />
     </div>
   );
 }
@@ -503,7 +542,7 @@ function Navigation({ cartCount, wishlistCount, setShowCart, scrollToSection, ac
   }, [localQuery]);
 
   return (
-    <motion.nav initial={{ y: -80 }} animate={{ y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+    <nav
       className="fixed top-0 left-0 right-0 z-[1000] w-full"
       style={{
         padding: scrolled ? '10px 0' : '14px 0',
@@ -513,22 +552,22 @@ function Navigation({ cartCount, wishlistCount, setShowCart, scrollToSection, ac
         transition: 'all .5s cubic-bezier(.2,.9,.3,1)'
       }}>
       <div className="max-w-[1440px] mx-auto px-3 sm:px-4 md:px-6 lg:px-10 flex items-center gap-2 sm:gap-4 lg:gap-6 w-full">
-        <motion.div whileHover={{ scale: 1.03 }} onClick={() => scrollToSection('home')} className="cursor-pointer flex-shrink-0 min-w-0">
+        <div onClick={() => scrollToSection('home')} className="cursor-pointer flex-shrink-0 min-w-0 transition-transform hover:scale-[1.03]">
           <VickyLogo size={34} showText={true} compact={true} />
-        </motion.div>
+        </div>
 
         <div className="hidden xl:flex gap-1">
           {[['home', 'Home'], ['categories', 'Collections'], ['products', 'Boutique'], ['about', 'Heritage'], ['contact', 'Contact']].map(([id, label]) => (
-            <motion.button key={id} onClick={() => scrollToSection(id)} whileHover={{ y: -1 }}
-              className="bg-transparent border-none cursor-pointer px-3 py-2 relative text-[0.66rem] font-medium tracking-[0.22em] uppercase font-[Inter] transition-all"
+            <button key={id} onClick={() => scrollToSection(id)}
+              className="bg-transparent border-none cursor-pointer px-3 py-2 relative text-[0.66rem] font-medium tracking-[0.22em] uppercase font-[Inter] transition-all hover:-translate-y-[1px]"
               style={{ color: activeSection === id ? '#F5D5D8' : '#E8E8ED' }}>
               {label}
               {activeSection === id && (
-                <motion.div layoutId="navUnderline"
+                <div
                   className="absolute bottom-0 left-[20%] right-[20%] h-px"
                   style={{ background: 'linear-gradient(90deg,transparent,#F4C2C2,transparent)' }} />
               )}
-            </motion.button>
+            </button>
           ))}
         </div>
 
@@ -550,129 +589,128 @@ function Navigation({ cartCount, wishlistCount, setShowCart, scrollToSection, ac
               <span className="search-kbd">K</span>
             </div>
 
-            <AnimatePresence>
-              {showInstant && instantResults.length > 0 && (
-                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-                  className="absolute top-full mt-2 left-0 right-0 rounded-lg overflow-hidden z-50"
-                  style={{ background: 'linear-gradient(180deg,rgba(18,40,80,0.98),rgba(11,30,61,0.98))', border: '1px solid rgba(232,180,184,0.3)', boxShadow: '0 30px 80px rgba(0,0,0,0.6), 0 0 60px rgba(244,194,194,0.08)', backdropFilter: 'blur(24px)' }}>
-                  {instantResults.map(product => (
-                    <div key={product.id}
-                      onClick={() => { onOpenSearch(); setLocalQuery(''); }}
-                      className="flex items-center gap-3 px-3 py-3 cursor-pointer transition-colors hover:bg-[#E8B4B8]/8 border-b border-white/5 last:border-0">
-                      <img src={product.image} alt={product.name} className="w-10 h-10 rounded object-cover flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[0.8rem] font-medium truncate font-[Playfair_Display] text-white">{product.name}</div>
-                        <div className="text-[0.66rem] text-white/50 truncate">{product.category}</div>
-                      </div>
-                      <div className="text-[0.82rem] font-semibold g-gold font-[Playfair_Display] flex-shrink-0 whitespace-nowrap">${product.price.toLocaleString()}</div>
+            {showInstant && instantResults.length > 0 && (
+              <div
+                className="absolute top-full mt-2 left-0 right-0 rounded-lg overflow-hidden z-50"
+                style={{ background: 'linear-gradient(180deg,rgba(18,40,80,0.98),rgba(11,30,61,0.98))', border: '1px solid rgba(232,180,184,0.3)', boxShadow: '0 30px 80px rgba(0,0,0,0.6), 0 0 60px rgba(244,194,194,0.08)', backdropFilter: 'blur(24px)' }}>
+                {instantResults.map(product => (
+                  <div key={product.id}
+                    onClick={() => { onOpenSearch(); setLocalQuery(''); }}
+                    className="flex items-center gap-3 px-3 py-3 cursor-pointer transition-colors hover:bg-[#E8B4B8]/8 border-b border-white/5 last:border-0">
+                    <img src={product.image} alt={product.name} className="w-10 h-10 rounded object-cover flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[0.8rem] font-medium truncate font-[Playfair_Display] text-white">{product.name}</div>
+                      <div className="text-[0.66rem] text-white/50 truncate">{product.category}</div>
                     </div>
-                  ))}
-                  <div onClick={onOpenSearch} className="px-4 py-2.5 text-center text-[0.64rem] font-semibold tracking-[0.2em] uppercase cursor-pointer text-[#F5D5D8] hover:bg-[#E8B4B8]/8 transition-colors">
-                    View All Results →
+                    <div className="text-[0.82rem] font-semibold g-gold font-[Playfair_Display] flex-shrink-0 whitespace-nowrap">${product.price.toLocaleString()}</div>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                ))}
+                <div onClick={onOpenSearch} className="px-4 py-2.5 text-center text-[0.64rem] font-semibold tracking-[0.2em] uppercase cursor-pointer text-[#F5D5D8] hover:bg-[#E8B4B8]/8 transition-colors">
+                  View All Results →
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 ml-auto flex-shrink-0">
-          <motion.button onClick={onOpenSearch} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-            className="md:hidden w-9 h-9 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] transition-all flex-shrink-0"
+          <button onClick={onOpenSearch}
+            className="md:hidden w-9 h-9 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] transition-all flex-shrink-0 hover:scale-[1.05]"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(232,180,184,0.15)' }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" /></svg>
-          </motion.button>
+          </button>
 
-          <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-            className="relative w-9 h-9 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] transition-all hover:!border-[#F4C2C2] hover:!text-[#F4C2C2] flex-shrink-0"
+          <button
+            className="relative w-9 h-9 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] transition-all hover:!border-[#F4C2C2] hover:!text-[#F4C2C2] flex-shrink-0 hover:scale-[1.05]"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(232,180,184,0.15)' }}>
             <HeartIcon size={13} />
             {wishlistCount > 0 && (
-              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }}
+              <span
                 className="absolute -top-1 -right-1 min-w-[16px] h-[16px] rounded-full bg-[#F4C2C2] text-[#07162D] text-[0.55rem] font-extrabold flex items-center justify-center px-1">
                 {wishlistCount}
-              </motion.span>
+              </span>
             )}
-          </motion.button>
+          </button>
 
-          <motion.button onClick={() => setShowCart(true)} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-            className="relative w-9 h-9 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] transition-all hover:!border-[#D4A857] hover:!text-[#F0D082] flex-shrink-0"
+          <button onClick={() => setShowCart(true)}
+            className="relative w-9 h-9 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] transition-all hover:!border-[#D4A857] hover:!text-[#F0D082] flex-shrink-0 hover:scale-[1.05]"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(232,180,184,0.15)' }}>
             <CartIcon size={13} />
             {cartCount > 0 && (
-              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }}
+              <span
                 className="absolute -top-1 -right-1 min-w-[16px] h-[16px] rounded-full bg-[#D4A857] text-[#07162D] text-[0.55rem] font-extrabold flex items-center justify-center px-1">
                 {cartCount}
-              </motion.span>
+              </span>
             )}
-          </motion.button>
+          </button>
 
-          <motion.button className="btn-admin hidden lg:inline-flex" onClick={onAdminLogin} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
+          <button className="btn-admin hidden lg:inline-flex hover:scale-[1.04]" onClick={onAdminLogin}>
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
             Admin
-          </motion.button>
+          </button>
 
           <button onClick={() => setShowMobileMenu(!showMobileMenu)}
             className="xl:hidden w-9 h-9 rounded-full cursor-pointer flex flex-col items-center justify-center gap-1 flex-shrink-0"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(232,180,184,0.15)' }}>
             {[0, 1, 2].map(i => (
-              <motion.div key={i} animate={showMobileMenu ? { rotate: i === 0 ? 45 : i === 2 ? -45 : 0, y: i === 0 ? 5 : i === 2 ? -5 : 0, opacity: i === 1 ? 0 : 1 } : {}}
-                className="h-[1.5px] bg-[#F4C2C2] transition-all"
-                style={{ width: i === 1 ? '10px' : '15px' }} />
+              <div key={i}
+                className="h-[1.5px] bg-[#F4C2C2] transition-all duration-300"
+                style={{
+                  width: i === 1 ? '10px' : '15px',
+                  transform: showMobileMenu
+                    ? i === 0 ? 'rotate(45deg) translateY(5px)'
+                    : i === 2 ? 'rotate(-45deg) translateY(-5px)'
+                    : 'none'
+                    : 'none',
+                  opacity: showMobileMenu && i === 1 ? 0 : 1,
+                }} />
             ))}
           </button>
         </div>
       </div>
 
-      <AnimatePresence>
-        {showMobileMenu && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            className="xl:hidden overflow-hidden"
-            style={{ background: 'rgba(7,22,45,0.98)', borderTop: '1px solid rgba(232,180,184,0.15)', backdropFilter: 'blur(24px)' }}>
-            <div className="px-4 sm:px-6 py-3">
-              {[['home', 'Home'], ['categories', 'Collections'], ['products', 'Boutique'], ['about', 'Heritage'], ['contact', 'Contact']].map(([id, label], i) => (
-                <motion.div key={id} initial={{ x: -16, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.07 }}
-                  onClick={() => scrollToSection(id)}
-                  className="py-3.5 text-[0.75rem] sm:text-[0.78rem] font-medium tracking-[0.2em] sm:tracking-[0.22em] uppercase cursor-pointer"
-                  style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', color: activeSection === id ? '#F5D5D8' : '#E8E8ED' }}>
-                  {label}
-                </motion.div>
-              ))}
-              <motion.button className="btn-admin mt-3.5 w-full justify-center" onClick={onAdminLogin}>
-                Admin Access
-              </motion.button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.nav>
+      {showMobileMenu && (
+        <div
+          className="xl:hidden overflow-hidden"
+          style={{ background: 'rgba(7,22,45,0.98)', borderTop: '1px solid rgba(232,180,184,0.15)', backdropFilter: 'blur(24px)' }}>
+          <div className="px-4 sm:px-6 py-3">
+            {[['home', 'Home'], ['categories', 'Collections'], ['products', 'Boutique'], ['about', 'Heritage'], ['contact', 'Contact']].map(([id, label]) => (
+              <div key={id}
+                onClick={() => scrollToSection(id)}
+                className="py-3.5 text-[0.75rem] sm:text-[0.78rem] font-medium tracking-[0.2em] sm:tracking-[0.22em] uppercase cursor-pointer transition-colors"
+                style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', color: activeSection === id ? '#F5D5D8' : '#E8E8ED' }}>
+                {label}
+              </div>
+            ))}
+            <button className="btn-admin mt-3.5 w-full justify-center" onClick={onAdminLogin}>
+              Admin Access
+            </button>
+          </div>
+        </div>
+      )}
+    </nav>
   );
 }
 
+
 // ============================================================
-// HERO SECTION - Sleek Modern, Independent Text, Slide Transition
+// HERO SECTION - Static Birthday Background (no interchange)
 // ============================================================
 function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
-  const { scrollY } = useScroll();
-  const imgY = useTransform(scrollY, [0, 800], [0, 150]);
-  const contentY = useTransform(scrollY, [0, 600], [0, -60]);
+  const [scrollY, setScrollY] = useState(0);
   const [heroSearch, setHeroSearch] = useState('');
   const [heroSuggestions, setHeroSuggestions] = useState([]);
 
-  // ===== Interchanging background images =====
-  const heroImages = [Birthday, Girl];
-  const [currentImg, setCurrentImg] = useState(0);
-  const [prevImg, setPrevImg] = useState(0);
-
   useEffect(() => {
-    const interval = setInterval(() => {
-      setPrevImg(currentImg);
-      setCurrentImg(prev => (prev + 1) % heroImages.length);
-    }, 5500);
-    return () => clearInterval(interval);
-  }, [currentImg]);
+    const handleScroll = () => setScrollY(window.scrollY);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const imgY = Math.min(scrollY * 0.19, 150);
+  const contentY = Math.max(scrollY * -0.1, -60);
 
   useEffect(() => {
     if (!heroSearch.trim()) { setHeroSuggestions([]); return; }
@@ -684,40 +722,18 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
 
   return (
     <section id="home" className="relative min-h-screen flex items-center overflow-hidden pt-24 sm:pt-28 md:pt-32 pb-12 sm:pb-16 md:pb-20 w-full">
-      
-      {/* ========== BACKGROUND IMAGE LAYER (Completely Isolated) ========== */}
-      <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 1 }}>
-        <motion.div className="absolute inset-0" style={{ y: imgY }}>
-          
-          {/* SLIDE TRANSITION: Images slide horizontally from right to left */}
-          {heroImages.map((img, i) => {
-            const isActive = i === currentImg;
-            return (
-              <motion.div
-                key={i}
-                initial={false}
-                animate={{
-                  x: isActive ? '0%' : '-100%',
-                  scale: isActive ? 1 : 1.1,
-                }}
-                transition={{
-                  x: { duration: 1.6, ease: [0.76, 0, 0.24, 1] },
-                  scale: { duration: 6, ease: 'linear' },
-                }}
-                className="absolute inset-0"
-                style={{ zIndex: isActive ? 2 : 1 }}
-              >
-                <img
-                  src={img}
-                  alt="Luxury Fashion"
-                  className="w-full h-full object-cover object-center"
-                  style={{ filter: 'brightness(0.92) contrast(1.05) saturate(1.08)' }}
-                />
-              </motion.div>
-            );
-          })}
 
-          {/* Static dark gradient overlay for text readability - DOESN'T ANIMATE */}
+      {/* ========== STATIC BACKGROUND IMAGE ========== */}
+      <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 1 }}>
+        <div className="absolute inset-0" style={{ transform: `translateY(${imgY}px)`, transition: 'transform 0.1s linear' }}>
+          <div className="absolute inset-0">
+            <img
+              src={Birthday}
+              alt="Luxury Fashion"
+              className="w-full h-full object-cover object-center"
+              style={{ filter: 'brightness(0.92) contrast(1.05) saturate(1.08)' }}
+            />
+          </div>
           <div className="absolute inset-0" style={{
             zIndex: 3,
             background: 'linear-gradient(90deg, rgba(7,22,45,0.85) 0%, rgba(7,22,45,0.55) 45%, rgba(7,22,45,0.15) 75%, rgba(7,22,45,0) 100%)'
@@ -726,60 +742,36 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
             zIndex: 3,
             background: 'linear-gradient(180deg, rgba(7,22,45,0.4) 0%, rgba(7,22,45,0.75) 100%)'
           }} />
-        </motion.div>
+        </div>
       </div>
 
       {/* ========== Sparkle Particles ========== */}
       <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 5 }}>
         {[...Array(6)].map((_, i) => (
-          <motion.div key={i}
-            animate={{ opacity: [0, 1, 0], scale: [0, 1, 0], rotate: [0, 180, 360] }}
-            transition={{ duration: 5, repeat: Infinity, delay: i * 0.5, ease: 'easeInOut' }}
-            className="absolute text-[0.7rem]"
+          <div key={i}
+            className="absolute text-[0.7rem] animate-pulse"
             style={{
-              top: `${15 + Math.random() * 70}%`,
-              left: `${5 + Math.random() * 90}%`,
+              top: `${15 + (i * 13) % 70}%`,
+              left: `${5 + (i * 17) % 90}%`,
               color: i % 2 === 0 ? '#F0D082' : '#F4C2C2',
               textShadow: '0 0 10px currentColor',
+              animationDelay: `${i * 0.5}s`,
+              animationDuration: '5s',
             }}>
             ✦
-          </motion.div>
+          </div>
         ))}
       </div>
 
-      {/* ========== Slide Progress Indicator ========== */}
-      <div className="absolute top-1/2 right-4 sm:right-6 -translate-y-1/2 hidden md:flex flex-col gap-3" style={{ zIndex: 20 }}>
-        {heroImages.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => { setPrevImg(currentImg); setCurrentImg(i); }}
-            className="relative cursor-pointer transition-all duration-500"
-            style={{
-              width: 2,
-              height: currentImg === i ? 42 : 20,
-              background: currentImg === i ? 'linear-gradient(180deg,#F0D082,#E8B4B8)' : 'rgba(255,255,255,0.4)',
-              border: 'none',
-              borderRadius: 2,
-              boxShadow: currentImg === i ? '0 0 14px rgba(240,208,130,0.7)' : 'none',
-            }}
-          />
-        ))}
-      </div>
-
-      {/* ========== STATIC CONTENT (NEVER FADES/BLURS DURING IMAGE CHANGE) ========== */}
-      <motion.div
+      {/* ========== STATIC CONTENT ========== */}
+      <div
         className="relative w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12"
-        style={{ zIndex: 15, y: contentY }}
+        style={{ zIndex: 15, transform: `translateY(${contentY}px)`, transition: 'transform 0.1s linear' }}
       >
         <div className="max-w-[720px]">
-          
+
           {/* Top Badge */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.3 }}
-            className="flex items-center gap-3 sm:gap-4 mb-5 sm:mb-6 md:mb-8 flex-wrap"
-          >
+          <div className="flex items-center gap-3 sm:gap-4 mb-5 sm:mb-6 md:mb-8 flex-wrap">
             <div className="w-10 sm:w-12 md:w-14 h-px bg-gradient-to-r from-transparent to-[#E8B4B8]" />
             <span
               className="text-[0.55rem] sm:text-[0.6rem] md:text-[0.65rem] tracking-[0.3em] sm:tracking-[0.35em] text-[#F4C2C2] uppercase font-semibold"
@@ -787,74 +779,57 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
             >
               Vicky_Luxe_Jewel · Since 2024
             </span>
-          </motion.div>
+          </div>
 
           {/* Main Heading */}
           <div className="mb-5 sm:mb-6 md:mb-8">
-            <motion.div className="overflow-hidden">
-              <motion.h1
-                initial={{ y: 100, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 1, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            <div className="overflow-hidden">
+              <h1
                 className="font-[Playfair_Display] font-normal leading-[0.95] tracking-[-0.02em] text-white"
                 style={{
                   fontSize: 'clamp(2.5rem, 8vw, 6rem)',
                   textShadow: '0 4px 30px rgba(0,0,0,0.7), 0 2px 10px rgba(0,0,0,0.5)',
                 }}
               >
-                Elevate
-              </motion.h1>
-            </motion.div>
-            <motion.div className="overflow-hidden">
-              <motion.h1
-                initial={{ y: 100, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 1, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                Elevate Your Style
+              </h1>
+            </div>
+            <div className="overflow-hidden">
+              <h1
                 className="font-[Playfair_Display] font-normal leading-[0.95] tracking-[-0.02em]"
                 style={{
                   fontSize: 'clamp(2.5rem, 8vw, 6rem)',
                   textShadow: '0 4px 30px rgba(0,0,0,0.7), 0 2px 10px rgba(0,0,0,0.5)',
                 }}
               >
-                <span className="text-white">Your </span>
-                <em className="g-mix italic font-semibold">Elegance</em>
-              </motion.h1>
-            </motion.div>
-            <motion.div className="overflow-hidden">
-              <motion.h1
-                initial={{ y: 100, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 1, delay: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                <span className="text-white">Elegance  </span>
+                <em className="g-mix italic font-semibold">In</em>
+              </h1>
+            </div>
+            <div className="overflow-hidden">
+              <h1
                 className="font-[Playfair_Display] font-normal leading-[0.95] tracking-[-0.02em]"
                 style={{
                   fontSize: 'clamp(2.5rem, 8vw, 6rem)',
                   textShadow: '0 4px 30px rgba(0,0,0,0.7), 0 2px 10px rgba(0,0,0,0.5)',
                 }}
               >
-                <em className="g-pink italic font-semibold">In Every Detail</em>
-              </motion.h1>
-            </motion.div>
+                <em className="g-pink italic font-semibold"> Every Detail</em>
+              </h1>
+            </div>
           </div>
 
           {/* Description */}
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.9 }}
+          <p
             className="font-[Cormorant_Garamond] text-[1rem] sm:text-[1.1rem] md:text-[1.25rem] lg:text-[1.35rem] text-white leading-[1.6] sm:leading-[1.7] max-w-[560px] mb-6 sm:mb-8 md:mb-10 font-light italic"
             style={{ textShadow: '0 2px 15px rgba(0,0,0,0.9), 0 1px 5px rgba(0,0,0,0.8)' }}
           >
-            Meticulously crafted by master artisans, adorned with the world's finest gems — for those who understand{' '}
-            <span className="text-[#F4C2C2] not-italic font-normal">true luxury lives in every detail</span>.
-          </motion.p>
+            Vicky's_Luxe_Jewel design and deliver high-quality, unisex jewelry that blends elegance, durability, and individuality — helping every customer feel bold, seen, {' '}
+            <span className="text-[#F4C2C2] not-italic font-normal">and luxuriously authentic in their own skin!!!</span>.
+          </p>
 
-          {/* Search Bar - NAVY BACKGROUND */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 1.0 }}
-            className="relative max-w-[540px] mb-6 sm:mb-8 md:mb-10"
-          >
+          {/* Search Bar */}
+          <div className="relative max-w-[540px] mb-6 sm:mb-8 md:mb-10">
             <div className="relative">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8B4B8" strokeWidth="1.8" className="absolute left-4 top-1/2 -translate-y-1/2 z-10">
                 <circle cx="11" cy="11" r="8" />
@@ -874,11 +849,9 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
                   boxShadow: '0 20px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05)',
                 }}
               />
-              <motion.button
+              <button
                 onClick={onOpenSearch}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 rounded-full font-bold text-[0.62rem] sm:text-[0.68rem] md:text-[0.72rem] tracking-[0.15em] uppercase cursor-pointer border-none whitespace-nowrap"
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 rounded-full font-bold text-[0.62rem] sm:text-[0.68rem] md:text-[0.72rem] tracking-[0.15em] uppercase cursor-pointer border-none whitespace-nowrap transition-transform hover:scale-[1.05] active:scale-[0.95]"
                 style={{
                   background: 'linear-gradient(135deg,#F0D082,#E8B4B8)',
                   color: '#07162D',
@@ -886,54 +859,42 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
                 }}
               >
                 Search
-              </motion.button>
+              </button>
             </div>
 
-            <AnimatePresence>
-              {heroSuggestions.length > 0 && (
-                <motion.div
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  className="absolute top-full mt-3 left-0 right-0 rounded-2xl overflow-hidden z-50"
-                  style={{
-                    background: 'linear-gradient(180deg,rgba(18,40,80,0.98),rgba(11,30,61,0.98))',
-                    border: '1px solid rgba(232,180,184,0.35)',
-                    boxShadow: '0 30px 80px rgba(0,0,0,0.7)',
-                    backdropFilter: 'blur(24px)',
-                  }}
-                >
-                  {heroSuggestions.map(product => (
-                    <div
-                      key={product.id}
-                      onClick={() => { onSelectProduct(product); setHeroSearch(''); }}
-                      className="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-[#E8B4B8]/10 border-b border-white/5 last:border-0"
-                    >
-                      <img src={product.image} alt={product.name} className="w-10 h-10 sm:w-11 sm:h-11 rounded object-cover flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[0.85rem] sm:text-[0.9rem] font-medium truncate font-[Playfair_Display] text-white">{product.name}</div>
-                        <div className="text-[0.68rem] sm:text-[0.72rem] text-white/50 truncate">{product.category}</div>
-                      </div>
-                      <div className="text-[0.85rem] sm:text-[0.92rem] font-semibold g-gold font-[Playfair_Display] flex-shrink-0 whitespace-nowrap">${product.price.toLocaleString()}</div>
+            {heroSuggestions.length > 0 && (
+              <div
+                className="absolute top-full mt-3 left-0 right-0 rounded-2xl overflow-hidden z-50"
+                style={{
+                  background: 'linear-gradient(180deg,rgba(18,40,80,0.98),rgba(11,30,61,0.98))',
+                  border: '1px solid rgba(232,180,184,0.35)',
+                  boxShadow: '0 30px 80px rgba(0,0,0,0.7)',
+                  backdropFilter: 'blur(24px)',
+                }}
+              >
+                {heroSuggestions.map(product => (
+                  <div
+                    key={product.id}
+                    onClick={() => { onSelectProduct(product); setHeroSearch(''); }}
+                    className="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-[#E8B4B8]/10 border-b border-white/5 last:border-0"
+                  >
+                    <img src={product.image} alt={product.name} className="w-10 h-10 sm:w-11 sm:h-11 rounded object-cover flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[0.85rem] sm:text-[0.9rem] font-medium truncate font-[Playfair_Display] text-white">{product.name}</div>
+                      <div className="text-[0.68rem] sm:text-[0.72rem] text-white/50 truncate">{product.category}</div>
                     </div>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
+                    <div className="text-[0.85rem] sm:text-[0.92rem] font-semibold g-gold font-[Playfair_Display] flex-shrink-0 whitespace-nowrap">${product.price.toLocaleString()}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 1.1 }}
-            className="flex gap-3 sm:gap-4 flex-wrap mb-8 sm:mb-10 md:mb-14"
-          >
-            <motion.button
+          <div className="flex gap-3 sm:gap-4 flex-wrap mb-8 sm:mb-10 md:mb-14">
+            <button
               onClick={() => scrollToSection('products')}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              className="flex items-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full font-bold text-[0.68rem] sm:text-[0.72rem] md:text-[0.78rem] tracking-[0.15em] uppercase cursor-pointer border-none"
+              className="flex items-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full font-bold text-[0.68rem] sm:text-[0.72rem] md:text-[0.78rem] tracking-[0.15em] uppercase cursor-pointer border-none transition-transform hover:scale-[1.03] active:scale-[0.97]"
               style={{
                 background: 'linear-gradient(135deg,#F0D082,#E8B4B8)',
                 color: '#07162D',
@@ -941,12 +902,10 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
               }}
             >
               Shop Collection <ArrowRight size={12} />
-            </motion.button>
-            <motion.button
+            </button>
+            <button
               onClick={() => scrollToSection('categories')}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-              className="px-6 sm:px-7 py-3 sm:py-3.5 rounded-full font-bold text-[0.68rem] sm:text-[0.72rem] md:text-[0.78rem] tracking-[0.15em] uppercase cursor-pointer text-white"
+              className="px-6 sm:px-7 py-3 sm:py-3.5 rounded-full font-bold text-[0.68rem] sm:text-[0.72rem] md:text-[0.78rem] tracking-[0.15em] uppercase cursor-pointer text-white transition-transform hover:scale-[1.03] active:scale-[0.97]"
               style={{
                 background: 'rgba(7,22,45,0.7)',
                 border: '1.5px solid rgba(232,180,184,0.5)',
@@ -955,14 +914,11 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
               }}
             >
               Explore Heritage
-            </motion.button>
-          </motion.div>
+            </button>
+          </div>
 
           {/* Stats */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.4 }}
+          <div
             className="flex gap-6 sm:gap-10 md:gap-14 flex-wrap"
             style={{ textShadow: '0 2px 15px rgba(0,0,0,0.9)' }}
           >
@@ -972,15 +928,12 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
                 <div className="text-[0.52rem] sm:text-[0.58rem] md:text-[0.62rem] tracking-[0.24em] sm:tracking-[0.28em] text-[#F4C2C2] uppercase font-semibold">{lbl}</div>
               </div>
             ))}
-          </motion.div>
+          </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Scroll Indicator */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.8 }}
+      <div
         onClick={() => scrollToSection('categories')}
         className="absolute bottom-4 sm:bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 sm:gap-3 cursor-pointer"
         style={{ zIndex: 20 }}
@@ -991,18 +944,17 @@ function HeroSection({ scrollToSection, onOpenSearch, onSelectProduct }) {
         >
           Discover
         </span>
-        <motion.div
-          animate={{ y: [0, 10, 0] }}
-          transition={{ duration: 2, repeat: Infinity }}
-          className="w-px h-8 sm:h-10 md:h-12"
+        <div
+          className="w-px h-8 sm:h-10 md:h-12 animate-bounce"
           style={{ background: 'linear-gradient(180deg,#F0D082,transparent)' }}
         />
-      </motion.div>
+      </div>
     </section>
   );
 }
 
-// ============================================================
+
+/// ============================================================
 // BRAND STRIP
 // ============================================================
 function BrandStrip() {
@@ -1029,17 +981,44 @@ function BrandStrip() {
 }
 
 // ============================================================
+// CUSTOM HOOK - Replaces useInView from framer-motion
+// ============================================================
+function useInViewNative(options = {}) {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setInView(true);
+      },
+      { rootMargin: options.margin || '-100px', threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return [ref, inView];
+}
+
+// ============================================================
 // FEATURED SHOWCASE - fully responsive bento
 // ============================================================
 function FeaturedShowcase({ products, setSelectedProduct }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: '-100px' });
+  const [ref, inView] = useInViewNative({ margin: '-100px' });
 
   return (
     <section ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }} transition={{ duration: 0.9 }}
-          className="flex flex-col md:flex-row md:items-end md:justify-between mb-8 sm:mb-10 md:mb-14 gap-4 sm:gap-6">
+        <div
+          className="flex flex-col md:flex-row md:items-end md:justify-between mb-8 sm:mb-10 md:mb-14 gap-4 sm:gap-6 transition-all duration-[900ms] ease-out"
+          style={{
+            opacity: inView ? 1 : 0,
+            transform: inView ? 'translateY(0)' : 'translateY(30px)',
+          }}
+        >
           <div>
             <div className="flex items-center gap-3 mb-3 sm:mb-4">
               <div className="w-6 sm:w-8 h-px bg-[#E8B4B8]" />
@@ -1052,15 +1031,20 @@ function FeaturedShowcase({ products, setSelectedProduct }) {
           <p className="font-[Cormorant_Garamond] italic text-[#E8E8ED]/70 max-w-[380px] text-[0.92rem] sm:text-[1rem] md:text-[1.05rem] leading-relaxed">
             Discover our most coveted pieces — each one a masterwork of design, artistry, and precious materials.
           </p>
-        </motion.div>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
-          <motion.div
-            initial={{ opacity: 0, y: 40 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }} transition={{ duration: 0.8, delay: 0.1 }}
-            whileHover={{ y: -8 }}
-            className="md:col-span-2 md:row-span-2 relative overflow-hidden rounded-md cursor-pointer group"
-            style={{ minHeight: 300, border: '1px solid rgba(232,180,184,0.2)' }}
-            onClick={() => setSelectedProduct(products[0])}>
+          <div
+            className="md:col-span-2 md:row-span-2 relative overflow-hidden rounded-md cursor-pointer group transition-all duration-[800ms] ease-out hover:-translate-y-2"
+            style={{
+              minHeight: 300,
+              border: '1px solid rgba(232,180,184,0.2)',
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateY(0)' : 'translateY(40px)',
+              transitionDelay: '100ms',
+            }}
+            onClick={() => setSelectedProduct(products[0])}
+          >
             <img src={products[0]?.image} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
             <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 30%,rgba(7,22,45,0.5) 60%,rgba(7,22,45,0.98) 100%)' }} />
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ background: 'radial-gradient(circle at center,rgba(244,194,194,0.18),transparent 70%)' }} />
@@ -1076,19 +1060,24 @@ function FeaturedShowcase({ products, setSelectedProduct }) {
               <p className="font-[Cormorant_Garamond] italic text-[#E8E8ED]/70 text-[0.88rem] sm:text-[0.95rem] md:text-[1.05rem] mb-3 sm:mb-4 md:mb-5 max-w-[420px] leading-relaxed">{products[0]?.description}</p>
               <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
                 <div className="g-gold font-[Playfair_Display] font-semibold" style={{ fontSize: 'clamp(1.2rem, 3vw, 1.75rem)' }}>${products[0]?.price.toLocaleString()}</div>
-                <motion.div whileHover={{ x: 6 }} className="flex items-center gap-2 text-[#F5D5D8] font-medium text-[0.65rem] sm:text-[0.7rem] md:text-[0.75rem] tracking-[0.2em] uppercase">
+                <div className="flex items-center gap-2 text-[#F5D5D8] font-medium text-[0.65rem] sm:text-[0.7rem] md:text-[0.75rem] tracking-[0.2em] uppercase transition-transform duration-300 hover:translate-x-1.5">
                   Discover <ArrowRight size={12} />
-                </motion.div>
+                </div>
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 40 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }} transition={{ duration: 0.8, delay: 0.2 }}
-            whileHover={{ y: -8 }}
-            className="relative overflow-hidden rounded-md cursor-pointer group"
-            style={{ minHeight: 260, border: '1px solid rgba(244,194,194,0.2)' }}
-            onClick={() => setSelectedProduct(products[1])}>
+          <div
+            className="relative overflow-hidden rounded-md cursor-pointer group transition-all duration-[800ms] ease-out hover:-translate-y-2"
+            style={{
+              minHeight: 260,
+              border: '1px solid rgba(244,194,194,0.2)',
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateY(0)' : 'translateY(40px)',
+              transitionDelay: '200ms',
+            }}
+            onClick={() => setSelectedProduct(products[1])}
+          >
             <img src={products[1]?.image} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
             <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 40%,rgba(7,22,45,0.95) 100%)' }} />
             <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 md:p-6">
@@ -1096,14 +1085,19 @@ function FeaturedShowcase({ products, setSelectedProduct }) {
               <h3 className="font-[Playfair_Display] text-[1.1rem] sm:text-[1.2rem] md:text-[1.3rem] font-medium mb-2 text-white">{products[1]?.name}</h3>
               <div className="g-gold font-[Playfair_Display] text-[1rem] sm:text-[1.1rem] md:text-[1.2rem] font-semibold">${products[1]?.price.toLocaleString()}</div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 40 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }} transition={{ duration: 0.8, delay: 0.3 }}
-            whileHover={{ y: -8 }}
-            className="relative overflow-hidden rounded-md cursor-pointer group"
-            style={{ minHeight: 260, border: '1px solid rgba(244,194,194,0.2)' }}
-            onClick={() => setSelectedProduct(products[2])}>
+          <div
+            className="relative overflow-hidden rounded-md cursor-pointer group transition-all duration-[800ms] ease-out hover:-translate-y-2"
+            style={{
+              minHeight: 260,
+              border: '1px solid rgba(244,194,194,0.2)',
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateY(0)' : 'translateY(40px)',
+              transitionDelay: '300ms',
+            }}
+            onClick={() => setSelectedProduct(products[2])}
+          >
             <img src={products[2]?.image} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
             <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 40%,rgba(7,22,45,0.95) 100%)' }} />
             <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5 md:p-6">
@@ -1111,7 +1105,7 @@ function FeaturedShowcase({ products, setSelectedProduct }) {
               <h3 className="font-[Playfair_Display] text-[1.1rem] sm:text-[1.2rem] md:text-[1.3rem] font-medium mb-2 text-white">{products[2]?.name}</h3>
               <div className="g-rose font-[Playfair_Display] text-[1rem] sm:text-[1.1rem] md:text-[1.2rem] font-semibold">${products[2]?.price.toLocaleString()}</div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
@@ -1122,8 +1116,7 @@ function FeaturedShowcase({ products, setSelectedProduct }) {
 // STATS - responsive grid
 // ============================================================
 function StatsSection() {
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: '-100px' });
+  const [ref, inView] = useInViewNative({ margin: '-100px' });
   const stats = [
     { label: 'Cherished Clients', value: 50000, suffix: '+', icon: '✦' },
     { label: 'Pieces Crafted', value: 120000, suffix: '+', icon: '◈' },
@@ -1135,8 +1128,15 @@ function StatsSection() {
     <section ref={ref} className="py-12 sm:py-16 md:py-24 relative z-[2] w-full" style={{ background: 'linear-gradient(180deg,transparent,rgba(244,194,194,0.03),transparent)' }}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 md:gap-4 lg:gap-6">
         {stats.map((s, i) => (
-          <motion.div key={i} className="lux-card p-4 sm:p-5 md:p-6 lg:p-8 text-center relative overflow-hidden group"
-            initial={{ opacity: 0, y: 32 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 32 }} transition={{ duration: 0.7, delay: i * 0.1 }} whileHover={{ scale: 1.04, y: -4 }}>
+          <div
+            key={i}
+            className="lux-card p-4 sm:p-5 md:p-6 lg:p-8 text-center relative overflow-hidden group transition-all duration-[700ms] ease-out hover:scale-[1.04] hover:-translate-y-1"
+            style={{
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateY(0)' : 'translateY(32px)',
+              transitionDelay: `${i * 100}ms`,
+            }}
+          >
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ background: 'radial-gradient(circle at center,rgba(244,194,194,0.1),transparent 70%)' }} />
             <div className="relative">
               <div className="text-[1rem] sm:text-[1.2rem] md:text-[1.4rem] text-[#F4C2C2] mb-2 sm:mb-3 md:mb-4 opacity-80">{s.icon}</div>
@@ -1145,7 +1145,7 @@ function StatsSection() {
               </div>
               <div className="text-[0.5rem] sm:text-[0.55rem] md:text-[0.6rem] lg:text-[0.62rem] tracking-[0.2em] sm:tracking-[0.22em] text-[#F4C2C2] uppercase font-medium leading-tight">{s.label}</div>
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
     </section>
@@ -1168,19 +1168,25 @@ function Counter({ target, inView }) {
 // CATEGORIES - fully responsive grid
 // ============================================================
 function CategoriesSection({ categories, setSelectedCategory, scrollToSection }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: '-100px' });
+  const [ref, inView] = useInViewNative({ margin: '-100px' });
   return (
     <section id="categories" ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
         <SectionHeader eyebrow="Curated Collections" title="Discover Our" highlight="Signature Categories" sub="Explore our handpicked luxury collections" inView={inView} />
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4 lg:gap-5">
           {categories.map((cat, i) => (
-            <motion.div key={i} className="lux-card relative cursor-pointer overflow-hidden group"
-              style={{ height: 200, minHeight: 200 }}
-              initial={{ opacity: 0, y: 32 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 32 }} transition={{ duration: 0.7, delay: i * 0.07 }}
-              whileHover={{ y: -8 }}
-              onClick={() => { setSelectedCategory(cat.name); scrollToSection('products'); }}>
+            <div
+              key={i}
+              className="lux-card relative cursor-pointer overflow-hidden group transition-all duration-[700ms] ease-out hover:-translate-y-2"
+              style={{
+                height: 200,
+                minHeight: 200,
+                opacity: inView ? 1 : 0,
+                transform: inView ? 'translateY(0)' : 'translateY(32px)',
+                transitionDelay: `${i * 70}ms`,
+              }}
+              onClick={() => { setSelectedCategory(cat.name); scrollToSection('products'); }}
+            >
               <img src={cat.image} alt={cat.name} className="w-full h-full object-cover transition-transform duration-[900ms] group-hover:scale-110" />
               <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(7,22,45,0) 20%,rgba(7,22,45,0.95) 100%)' }} />
               <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ background: 'linear-gradient(180deg,rgba(212,168,87,0.1),transparent 40%,rgba(244,194,194,0.2))' }} />
@@ -1198,7 +1204,7 @@ function CategoriesSection({ categories, setSelectedCategory, scrollToSection })
                   Explore <span className="w-2 sm:w-3 h-px bg-[#F4C2C2] transition-all group-hover:w-5 sm:group-hover:w-6" />
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -1210,15 +1216,22 @@ function CategoriesSection({ categories, setSelectedCategory, scrollToSection })
 // PRODUCTS SECTION - fully responsive
 // ============================================================
 function ProductsSection({ products, addToCart, toggleWishlist, wishlist, setSelectedProduct, selectedCategory, setSelectedCategory, sortBy, setSortBy, priceRange, setPriceRange }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: '-100px' });
+  const [ref, inView] = useInViewNative({ margin: '-100px' });
   return (
     <section id="products" ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full" style={{ background: 'rgba(11,30,61,0.3)' }}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
         <SectionHeader eyebrow="The Boutique" title="Handpicked" highlight="Luxury Collection" sub="Masterpieces crafted for the discerning collector" inView={inView} />
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }} transition={{ delay: 0.2 }}
-          className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:flex-wrap items-stretch sm:items-end mb-8 sm:mb-10 md:mb-14 p-3 sm:p-4 md:p-6 rounded-md"
-          style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(232,180,184,0.15)', backdropFilter: 'blur(20px)' }}>
+        <div
+          className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:flex-wrap items-stretch sm:items-end mb-8 sm:mb-10 md:mb-14 p-3 sm:p-4 md:p-6 rounded-md transition-all duration-500 ease-out"
+          style={{
+            background: 'rgba(255,255,255,0.02)',
+            border: '1px solid rgba(232,180,184,0.15)',
+            backdropFilter: 'blur(20px)',
+            opacity: inView ? 1 : 0,
+            transform: inView ? 'translateY(0)' : 'translateY(16px)',
+            transitionDelay: '200ms',
+          }}
+        >
           <div className="flex flex-col gap-2 w-full sm:w-auto">
             <label className="text-[0.52rem] sm:text-[0.55rem] md:text-[0.58rem] tracking-[0.2em] sm:tracking-[0.22em] text-[#F4C2C2] uppercase font-semibold">Category</label>
             <select className="lux-input cursor-pointer w-full sm:w-[180px] md:w-[190px]" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)}>
@@ -1244,17 +1257,26 @@ function ProductsSection({ products, addToCart, toggleWishlist, wishlist, setSel
               className="w-full cursor-pointer" style={{ accentColor: '#E8B4B8' }} />
           </div>
           <div className="pill pill-rose self-start sm:self-end">{products.length} pieces</div>
-        </motion.div>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
-          <AnimatePresence>
-            {products.map((p, i) => <ProductCard key={p.id} product={p} index={i} addToCart={addToCart} toggleWishlist={toggleWishlist} isInWishlist={wishlist.some(w => w.id === p.id)} setSelectedProduct={setSelectedProduct} inView={inView} />)}
-          </AnimatePresence>
+          {products.map((p, i) => (
+            <ProductCard
+              key={p.id}
+              product={p}
+              index={i}
+              addToCart={addToCart}
+              toggleWishlist={toggleWishlist}
+              isInWishlist={wishlist.some(w => w.id === p.id)}
+              setSelectedProduct={setSelectedProduct}
+              inView={inView}
+            />
+          ))}
         </div>
         {products.length === 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-12 sm:py-16 md:py-24 text-white/28">
+          <div className="text-center py-12 sm:py-16 md:py-24 text-white/28 transition-opacity duration-500" style={{ opacity: 1 }}>
             <div className="text-3xl sm:text-4xl md:text-5xl mb-3 sm:mb-4 text-[#F4C2C2]">◈</div>
             <p className="font-[Playfair_Display] text-[0.98rem] sm:text-[1.1rem] md:text-[1.2rem] italic">No pieces match your selection</p>
-          </motion.div>
+          </div>
         )}
       </div>
     </section>
@@ -1267,62 +1289,82 @@ function ProductsSection({ products, addToCart, toggleWishlist, wishlist, setSel
 function ProductCard({ product, index, addToCart, toggleWishlist, isInWishlist, setSelectedProduct, inView }) {
   const [imgIdx, setImgIdx] = useState(0);
   const [hovered, setHovered] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const cardRef = useRef(null);
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const rotateX = useTransform(mouseY, [-100, 100], [4, -4]);
-  const rotateY = useTransform(mouseX, [-100, 100], [-4, 4]);
 
   const handleMouseMove = (e) => {
     if (!cardRef.current || window.innerWidth < 1024) return;
     const rect = cardRef.current.getBoundingClientRect();
-    mouseX.set(e.clientX - rect.left - rect.width / 2);
-    mouseY.set(e.clientY - rect.top - rect.height / 2);
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    // Map mouse position to rotation (matching original useTransform ranges)
+    const rotateY = (x / 100) * 4 * -1 * -1; // [-100,100] -> [-4,4]
+    const rotateX = (y / 100) * 4 * -1;      // [-100,100] -> [4,-4]
+    setTilt({ x: rotateX, y: rotateY });
+  };
+
+  const handleMouseEnter = () => {
+    setHovered(true);
+    setImgIdx(1);
   };
 
   const handleMouseLeave = () => {
     setHovered(false);
     setImgIdx(0);
-    mouseX.set(0);
-    mouseY.set(0);
+    setTilt({ x: 0, y: 0 });
   };
 
   return (
-    <motion.div
+    <div
       ref={cardRef}
-      className="lux-card cursor-pointer overflow-hidden" layout
-      initial={{ opacity: 0, y: 40 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }} exit={{ opacity: 0, scale: 0.92 }}
-      transition={{ duration: 0.6, delay: index * 0.06 }}
-      style={{ rotateX, rotateY, transformStyle: 'preserve-3d', transformPerspective: 1000 }}
+      className="lux-card cursor-pointer overflow-hidden transition-all duration-[600ms] ease-out"
+      style={{
+        transform: `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) translateY(${inView ? 0 : 40}px)`,
+        transformStyle: 'preserve-3d',
+        opacity: inView ? 1 : 0,
+        transitionDelay: `${index * 60}ms`,
+      }}
       onMouseMove={handleMouseMove}
-      onHoverStart={() => setHovered(true)}
-      onMouseLeave={handleMouseLeave}>
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
       <div className="relative overflow-hidden" style={{ height: 240 }}
-        onMouseEnter={() => setImgIdx(1)}
         onClick={() => setSelectedProduct(product)}>
-        <motion.img src={product.images[imgIdx] || product.image} alt={product.name}
-          animate={{ scale: hovered ? 1.1 : 1 }} transition={{ duration: 0.7 }}
-          className="w-full h-full object-cover" />
+        <img
+          src={product.images[imgIdx] || product.image}
+          alt={product.name}
+          className="w-full h-full object-cover transition-transform duration-700"
+          style={{ transform: hovered ? 'scale(1.1)' : 'scale(1)' }}
+        />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 60%,rgba(7,22,45,0.7))' }} />
         <div className="absolute inset-0 flex items-center justify-center transition-opacity duration-300"
           style={{ background: 'rgba(7,22,45,0.5)', opacity: hovered ? 1 : 0 }}>
-          <motion.span animate={{ y: hovered ? 0 : 12, opacity: hovered ? 1 : 0 }} transition={{ duration: 0.3 }}
-            className="pill pill-rose text-[0.6rem] sm:text-[0.65rem] px-4 sm:px-5 py-1.5 sm:py-2">✦ Quick View</motion.span>
+          <span
+            className="pill pill-rose text-[0.6rem] sm:text-[0.65rem] px-4 sm:px-5 py-1.5 sm:py-2 transition-all duration-300"
+            style={{
+              transform: hovered ? 'translateY(0)' : 'translateY(12px)',
+              opacity: hovered ? 1 : 0,
+            }}
+          >
+            ✦ Quick View
+          </span>
         </div>
         <div className="absolute top-2 sm:top-3 left-2 sm:left-3 flex flex-col gap-1 sm:gap-1.5 z-10">
           {product.bestseller && <span className="pill pill-gold text-[0.5rem] sm:text-[0.55rem]">★ Best</span>}
           {product.discount > 0 && <span className="pill pill-rose text-[0.5rem] sm:text-[0.55rem]">−{product.discount}%</span>}
         </div>
-        <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.85 }} onClick={e => { e.stopPropagation(); toggleWishlist(product); }}
-          className="absolute top-2 sm:top-3 right-2 sm:right-3 w-7 sm:w-8 md:w-9 h-7 sm:h-8 md:h-9 rounded-full cursor-pointer flex items-center justify-center z-10"
+        <button
+          onClick={e => { e.stopPropagation(); toggleWishlist(product); }}
+          className="absolute top-2 sm:top-3 right-2 sm:right-3 w-7 sm:w-8 md:w-9 h-7 sm:h-8 md:h-9 rounded-full cursor-pointer flex items-center justify-center z-10 transition-transform duration-200 hover:scale-115 active:scale-85"
           style={{
             border: '1px solid rgba(255,255,255,0.15)',
             background: 'rgba(7,22,45,0.7)',
             backdropFilter: 'blur(10px)',
             color: isInWishlist ? '#F4C2C2' : 'rgba(255,255,255,0.7)'
-          }}>
+          }}
+        >
           <HeartIcon filled={isInWishlist} size={11} />
-        </motion.button>
+        </button>
         {product.stock <= 7 && (
           <div className="absolute bottom-0 left-0 right-0 px-2 sm:px-3 py-1 sm:py-1.5 md:py-2 text-[0.5rem] sm:text-[0.55rem] md:text-[0.6rem] tracking-[0.12em] sm:tracking-[0.15em] text-[#F4C2C2] text-center font-semibold uppercase z-10"
             style={{ background: 'rgba(232,180,184,0.15)', backdropFilter: 'blur(10px)' }}>
@@ -1345,13 +1387,15 @@ function ProductCard({ product, index, addToCart, toggleWishlist, isInWishlist, 
           <span className="font-[Playfair_Display] g-gold text-[1.2rem] sm:text-[1.35rem] md:text-[1.5rem] font-semibold">${product.price.toLocaleString()}</span>
           {product.originalPrice && <span className="text-[0.68rem] sm:text-[0.72rem] md:text-[0.8rem] text-white/30 line-through">${product.originalPrice.toLocaleString()}</span>}
         </div>
-        <motion.button className="btn-primary w-full" style={{ padding: '10px', fontSize: '0.62rem' }}
-          whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
-          onClick={e => { e.stopPropagation(); addToCart(product); }}>
+        <button
+          className="btn-primary w-full transition-transform duration-200 hover:scale-[1.02] active:scale-[0.97]"
+          style={{ padding: '10px', fontSize: '0.62rem' }}
+          onClick={e => { e.stopPropagation(); addToCart(product); }}
+        >
           <CartIcon size={10} /> Add to Cart
-        </motion.button>
+        </button>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -1360,12 +1404,19 @@ function ProductCard({ product, index, addToCart, toggleWishlist, isInWishlist, 
 // ============================================================
 function BestSellersSection({ products, addToCart, toggleWishlist, wishlist, setSelectedProduct }) {
   const [idx, setIdx] = useState(0);
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: '-100px' });
+  const [animKey, setAnimKey] = useState(0);
+  const [ref, inView] = useInViewNative({ margin: '-100px' });
+
   useEffect(() => {
     const t = setInterval(() => setIdx(p => (p + 1) % products.length), 4500);
     return () => clearInterval(t);
   }, [products.length]);
+
+  // Trigger re-animation when idx changes
+  useEffect(() => {
+    setAnimKey(k => k + 1);
+  }, [idx]);
+
   return (
     <section ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full" style={{ background: 'rgba(11,30,61,0.3)' }}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
@@ -1373,18 +1424,40 @@ function BestSellersSection({ products, addToCart, toggleWishlist, wishlist, set
           <SectionHeader eyebrow="Most Coveted" title="Bestselling" highlight="Signatures" sub="" inView={inView} noCenter />
           <div className="flex gap-1.5 sm:gap-2">
             {products.map((_, i) => (
-              <motion.button key={i} onClick={() => setIdx(i)}
-                className="border-none cursor-pointer transition-all"
-                style={{ height: 3, borderRadius: 2, width: i === idx ? 28 : 8, background: i === idx ? 'linear-gradient(90deg,#D4A857,#E8B4B8,#F4C2C2)' : 'rgba(232,180,184,0.2)' }} />
+              <button
+                key={i}
+                onClick={() => setIdx(i)}
+                className="border-none cursor-pointer transition-all duration-300"
+                style={{
+                  height: 3,
+                  borderRadius: 2,
+                  width: i === idx ? 28 : 8,
+                  background: i === idx ? 'linear-gradient(90deg,#D4A857,#E8B4B8,#F4C2C2)' : 'rgba(232,180,184,0.2)',
+                }}
+              />
             ))}
           </div>
         </div>
-        <AnimatePresence mode="wait">
-          <motion.div key={idx} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.5 }}
-            className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
-            {products.slice(idx, idx + 4).map((p, i) => <ProductCard key={p.id} product={p} index={i} addToCart={addToCart} toggleWishlist={toggleWishlist} isInWishlist={wishlist.some(w => w.id === p.id)} setSelectedProduct={setSelectedProduct} inView={inView} />)}
-          </motion.div>
-        </AnimatePresence>
+        <div
+          key={animKey}
+          className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6"
+          style={{
+            animation: 'slideInRight 0.5s ease-out',
+          }}
+        >
+          {products.slice(idx, idx + 4).map((p, i) => (
+            <ProductCard
+              key={p.id}
+              product={p}
+              index={i}
+              addToCart={addToCart}
+              toggleWishlist={toggleWishlist}
+              isInWishlist={wishlist.some(w => w.id === p.id)}
+              setSelectedProduct={setSelectedProduct}
+              inView={inView}
+            />
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -1394,16 +1467,22 @@ function BestSellersSection({ products, addToCart, toggleWishlist, wishlist, set
 // TESTIMONIALS - responsive
 // ============================================================
 function TestimonialsSection({ testimonials }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: '-100px' });
+  const [ref, inView] = useInViewNative({ margin: '-100px' });
   return (
     <section ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
         <SectionHeader eyebrow="Client Voices" title="What Our" highlight="Clients Say" sub="Trusted by luxury connoisseurs worldwide" inView={inView} />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
           {testimonials.map((t, i) => (
-            <motion.div key={t.id} className="lux-card p-5 sm:p-6 md:p-7 lg:p-8"
-              initial={{ opacity: 0, y: 32 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 32 }} transition={{ duration: 0.7, delay: i * 0.1 }} whileHover={{ y: -8 }}>
+            <div
+              key={t.id}
+              className="lux-card p-5 sm:p-6 md:p-7 lg:p-8 transition-all duration-[700ms] ease-out hover:-translate-y-2"
+              style={{
+                opacity: inView ? 1 : 0,
+                transform: inView ? 'translateY(0)' : 'translateY(32px)',
+                transitionDelay: `${i * 100}ms`,
+              }}
+            >
               <div className="font-[Playfair_Display] italic text-[3rem] sm:text-[3.5rem] leading-[0.6] mb-3 sm:mb-4" style={{ color: 'rgba(232,180,184,0.25)' }}>"</div>
               <div className="flex gap-0.5 mb-3">
                 {[...Array(t.rating)].map((_, j) => (
@@ -1420,34 +1499,60 @@ function TestimonialsSection({ testimonials }) {
                   <div className="text-[0.52rem] sm:text-[0.55rem] md:text-[0.6rem] text-[#F4C2C2] tracking-[0.16em] sm:tracking-[0.18em] uppercase font-semibold truncate">{t.role}</div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
     </section>
   );
 }
+
+// ============================================================
+// ABOUT SECTION
+// ============================================================
 function AboutSection() {
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: '-100px' });
+  const [ref, inView] = useInViewNative({ margin: '-100px' });
   return (
     <section id="about" ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full" style={{ background: 'rgba(11,30,61,0.3)' }}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 grid grid-cols-1 lg:grid-cols-2 gap-10 sm:gap-12 lg:gap-20 items-center">
-        <motion.div initial={{ opacity: 0, x: -40 }} animate={inView ? { opacity: 1, x: 0 } : { opacity: 0, x: -40 }} transition={{ duration: 0.9 }} className="relative order-2 lg:order-1">
+        <div
+          className="relative order-2 lg:order-1 transition-all duration-[900ms] ease-out"
+          style={{
+            opacity: inView ? 1 : 0,
+            transform: inView ? 'translateX(0)' : 'translateX(-40px)',
+          }}
+        >
           <div className="absolute z-0 hidden sm:block" style={{ top: -15, left: -15, right: 15, bottom: 15, borderRadius: 6, border: '1px solid rgba(244,194,194,0.2)' }} />
           <div className="relative z-[1] overflow-hidden w-full" style={{ borderRadius: 6, height: 'clamp(300px, 50vw, 450px)', border: '1px solid rgba(232,180,184,0.2)' }}>
             <img src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=800" alt="About" className="w-full h-full object-cover" />
             <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg,rgba(244,194,194,0.15),transparent)' }} />
           </div>
-          <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+          <div
             className="absolute z-[2] hidden sm:block"
-            style={{ bottom: 20, right: -15, background: 'linear-gradient(180deg,#122850,#0B1E3D)', border: '1px solid #E8B4B8', borderRadius: 4, padding: '16px 20px', boxShadow: '0 40px 80px rgba(0,0,0,0.6)' }}>
+            style={{
+              bottom: 20,
+              right: -15,
+              background: 'linear-gradient(180deg,#122850,#0B1E3D)',
+              border: '1px solid #E8B4B8',
+              borderRadius: 4,
+              padding: '16px 20px',
+              boxShadow: '0 40px 80px rgba(0,0,0,0.6)',
+              animation: 'floatY 4s ease-in-out infinite',
+            }}
+          >
             <div className="font-[Playfair_Display] g-mix text-[1.7rem] sm:text-[1.9rem] md:text-[2.2rem] font-semibold leading-none">1+</div>
             <div className="text-[0.5rem] sm:text-[0.55rem] md:text-[0.58rem] tracking-[0.2em] text-[#F4C2C2] uppercase mt-1.5 sm:mt-2 font-semibold">Years of Excellence</div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
 
-        <motion.div initial={{ opacity: 0, x: 40 }} animate={inView ? { opacity: 1, x: 0 } : { opacity: 0, x: 40 }} transition={{ duration: 0.9, delay: 0.2 }} className="order-1 lg:order-2">
+        <div
+          className="order-1 lg:order-2 transition-all duration-[900ms] ease-out"
+          style={{
+            opacity: inView ? 1 : 0,
+            transform: inView ? 'translateX(0)' : 'translateX(40px)',
+            transitionDelay: '200ms',
+          }}
+        >
           <span className="pill pill-rose mb-4 sm:mb-5 inline-flex">Our Heritage</span>
           <h2 className="font-[Playfair_Display] font-normal leading-[1.1] mb-4 sm:mb-5" style={{ fontSize: 'clamp(1.6rem, 4.5vw, 3.4rem)' }}>
             Crafting <em className="italic text-[#F4C2C2]">Elegance</em><br />
@@ -1459,19 +1564,19 @@ function AboutSection() {
             <div className="line right max-w-[50px] sm:max-w-[60px]" />
           </div>
 
-          {/* Established Info */}
           <p className="font-[Cormorant_Garamond] leading-[1.8] sm:leading-[1.9] text-[#F4C2C2] mb-5 sm:mb-6 text-[0.9rem] sm:text-[0.95rem] md:text-[1rem]">
-            <span className="font-semibold not-italic text-white">Established:</span> 29th November 2024 &nbsp;|&nbsp;
-            <span className="font-semibold not-italic text-white">Official Sales From:</span> 1st December 2024
+            <span className="font-semibold not-italic text-white">Established:</span> 29th November 2024 &nbsp;
           </p>
 
-          {/* Mission Statement */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-            transition={{ delay: 0.35 }}
-            className="mb-4 sm:mb-5 p-4 sm:p-5 rounded"
-            style={{ background: 'rgba(232,180,184,0.07)', border: '1px solid rgba(232,180,184,0.18)' }}
+          <div
+            className="mb-4 sm:mb-5 p-4 sm:p-5 rounded transition-all duration-500 ease-out"
+            style={{
+              background: 'rgba(232,180,184,0.07)',
+              border: '1px solid rgba(232,180,184,0.18)',
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateY(0)' : 'translateY(20px)',
+              transitionDelay: '350ms',
+            }}
           >
             <div className="flex items-center gap-2 mb-2">
               <span className="text-[#F4C2C2] text-[0.75rem] tracking-[0.2em] uppercase font-semibold font-[Playfair_Display]">✦ Mission</span>
@@ -1483,15 +1588,17 @@ function AboutSection() {
             <p className="font-[Cormorant_Garamond] text-[0.88rem] sm:text-[0.93rem] md:text-[0.98rem] text-[#E8E8ED] italic leading-[1.8]">
               To design and deliver high-quality, unisex jewelry that blends elegance, durability, and individuality — helping every customer feel bold, seen, and luxuriously authentic in their own skin!!!
             </p>
-          </motion.div>
+          </div>
 
-          {/* Vision Statement */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-            transition={{ delay: 0.45 }}
-            className="mb-4 sm:mb-5 p-4 sm:p-5 rounded"
-            style={{ background: 'rgba(232,180,184,0.07)', border: '1px solid rgba(232,180,184,0.18)' }}
+          <div
+            className="mb-4 sm:mb-5 p-4 sm:p-5 rounded transition-all duration-500 ease-out"
+            style={{
+              background: 'rgba(232,180,184,0.07)',
+              border: '1px solid rgba(232,180,184,0.18)',
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateY(0)' : 'translateY(20px)',
+              transitionDelay: '450ms',
+            }}
           >
             <div className="flex items-center gap-2 mb-2">
               <span className="text-[#F4C2C2] text-[0.75rem] tracking-[0.2em] uppercase font-semibold font-[Playfair_Display]">◈ Vision</span>
@@ -1503,15 +1610,17 @@ function AboutSection() {
             <p className="font-[Cormorant_Garamond] text-[0.88rem] sm:text-[0.93rem] md:text-[0.98rem] text-[#E8E8ED] italic leading-[1.8]">
               To inspire self-expression and confidence through exquisite jewelry — crafted for kings, queens, and everyone born to stand out!!!
             </p>
-          </motion.div>
+          </div>
 
-          {/* Motto */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-            transition={{ delay: 0.55 }}
-            className="mb-6 sm:mb-8 text-center py-3 sm:py-4 px-4 rounded"
-            style={{ background: 'linear-gradient(135deg,rgba(244,194,194,0.1),rgba(232,180,184,0.05))', border: '1px solid rgba(232,180,184,0.25)' }}
+          <div
+            className="mb-6 sm:mb-8 text-center py-3 sm:py-4 px-4 rounded transition-all duration-500 ease-out"
+            style={{
+              background: 'linear-gradient(135deg,rgba(244,194,194,0.1),rgba(232,180,184,0.05))',
+              border: '1px solid rgba(232,180,184,0.25)',
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateY(0)' : 'translateY(20px)',
+              transitionDelay: '550ms',
+            }}
           >
             <div className="text-[0.7rem] tracking-[0.25em] uppercase text-[#F4C2C2]/70 font-semibold mb-1 font-[Playfair_Display]">★ Our Motto</div>
             <div className="font-[Playfair_Display] g-mix text-[1.1rem] sm:text-[1.2rem] md:text-[1.35rem] font-semibold italic leading-[1.4]">
@@ -1520,23 +1629,29 @@ function AboutSection() {
             <div className="font-[Cormorant_Garamond] text-[0.82rem] sm:text-[0.87rem] text-[#F4C2C2]/75 italic mt-1 tracking-[0.1em]">
               Elegance in every detail
             </div>
-          </motion.div>
+          </div>
 
-          {/* Feature Icons — unchanged */}
           <div className="flex flex-col gap-3 sm:gap-4 md:gap-5">
             {[['✦', '100% Authentic', 'Certified authenticity on every piece'], ['◈', 'Lifetime Warranty', 'Comprehensive coverage on all pieces'], ['★', 'Master Craftsmanship', 'Handcrafted by expert artisans']].map(([icon, title, desc], i) => (
-              <motion.div key={i} initial={{ opacity: 0, x: 20 }} animate={inView ? { opacity: 1, x: 0 } : { opacity: 0, x: 20 }} transition={{ delay: 0.4 + i * 0.12 }}
-                className="flex gap-3 sm:gap-4 items-start">
+              <div
+                key={i}
+                className="flex gap-3 sm:gap-4 items-start transition-all duration-500 ease-out"
+                style={{
+                  opacity: inView ? 1 : 0,
+                  transform: inView ? 'translateX(0)' : 'translateX(20px)',
+                  transitionDelay: `${400 + i * 120}ms`,
+                }}
+              >
                 <div className="w-10 sm:w-11 md:w-12 h-10 sm:h-11 md:h-12 rounded-full flex items-center justify-center flex-shrink-0 text-[#F5D5D8]"
                   style={{ background: 'linear-gradient(135deg,rgba(232,180,184,0.2),rgba(244,194,194,0.15))', border: '1px solid #E8B4B8', fontSize: '0.95rem' }}>{icon}</div>
                 <div className="min-w-0">
                   <div className="font-[Playfair_Display] text-[0.95rem] sm:text-[1rem] md:text-[1.05rem] font-medium mb-1 text-white">{title}</div>
                   <div className="font-[Cormorant_Garamond] text-[0.85rem] sm:text-[0.9rem] md:text-[0.95rem] text-white/60 italic">{desc}</div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );
@@ -1547,31 +1662,43 @@ function AboutSection() {
 // ============================================================
 function FAQSection({ faqs }) {
   const [open, setOpen] = useState(null);
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: '-100px' });
+  const [ref, inView] = useInViewNative({ margin: '-100px' });
   return (
     <section ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full">
       <div className="max-w-[900px] mx-auto px-4 sm:px-6 lg:px-12">
         <SectionHeader eyebrow="Help Center" title="Frequently Asked" highlight="Questions" sub="" inView={inView} />
         {faqs.map((faq, i) => (
-          <motion.div key={i} className="lux-card mb-2.5 sm:mb-3 overflow-hidden"
-            initial={{ opacity: 0, y: 18 }} animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }} transition={{ duration: 0.5, delay: i * 0.07 }}>
+          <div
+            key={i}
+            className="lux-card mb-2.5 sm:mb-3 overflow-hidden transition-all duration-500 ease-out"
+            style={{
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateY(0)' : 'translateY(18px)',
+              transitionDelay: `${i * 70}ms`,
+            }}
+          >
             <button onClick={() => setOpen(open === i ? null : i)}
               className="w-full bg-none border-none cursor-pointer flex justify-between items-start sm:items-center font-[Playfair_Display] text-left gap-3 sm:gap-4"
               style={{ padding: '16px 18px sm:20px 22px', color: open === i ? '#F5D5D8' : 'white', fontSize: '0.88rem', fontWeight: 500 }}>
               <span className="text-[0.88rem] sm:text-[0.95rem] leading-snug">{faq.question}</span>
-              <motion.span animate={{ rotate: open === i ? 45 : 0 }} transition={{ duration: 0.3 }}
-                className="text-[#F4C2C2] flex-shrink-0 leading-none text-[1.3rem] sm:text-[1.5rem] mt-0.5 sm:mt-0">+</motion.span>
+              <span
+                className="text-[#F4C2C2] flex-shrink-0 leading-none text-[1.3rem] sm:text-[1.5rem] mt-0.5 sm:mt-0 transition-transform duration-300"
+                style={{ transform: open === i ? 'rotate(45deg)' : 'rotate(0deg)' }}
+              >
+                +
+              </span>
             </button>
-            <AnimatePresence>
-              {open === i && (
-                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35 }} className="overflow-hidden">
-                  <p className="font-[Cormorant_Garamond] leading-[1.7] sm:leading-[1.8] text-[#E8E8ED] italic text-[0.88rem] sm:text-[0.95rem]"
-                    style={{ padding: '14px 18px 18px sm:16px 22px 20px', borderTop: '1px solid rgba(232,180,184,0.15)' }}>{faq.answer}</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
+            <div
+              className="overflow-hidden transition-all duration-[350ms] ease-out"
+              style={{
+                maxHeight: open === i ? '400px' : '0px',
+                opacity: open === i ? 1 : 0,
+              }}
+            >
+              <p className="font-[Cormorant_Garamond] leading-[1.7] sm:leading-[1.8] text-[#E8E8ED] italic text-[0.88rem] sm:text-[0.95rem]"
+                style={{ padding: '14px 18px 18px sm:16px 22px 20px', borderTop: '1px solid rgba(232,180,184,0.15)' }}>{faq.answer}</p>
+            </div>
+          </div>
         ))}
       </div>
     </section>
@@ -1582,8 +1709,7 @@ function FAQSection({ faqs }) {
 // MISSION & VISION SECTION
 // ============================================================
 function MissionVisionSection() {
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: '-100px' });
+  const [ref, inView] = useInViewNative({ margin: '-100px' });
 
   return (
     <section ref={ref} className="relative py-14 sm:py-20 md:py-28 lg:py-36 z-[2] w-full overflow-hidden">
@@ -1598,11 +1724,13 @@ function MissionVisionSection() {
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
 
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-10 sm:mb-14 md:mb-18 lg:mb-20">
+        <div
+          className="text-center mb-10 sm:mb-14 md:mb-18 lg:mb-20 transition-all duration-[800ms] ease-out"
+          style={{
+            opacity: inView ? 1 : 0,
+            transform: inView ? 'translateY(0)' : 'translateY(30px)',
+          }}
+        >
           <span className="pill pill-rose mb-3 sm:mb-4 md:mb-5 inline-flex">✦ Our Purpose</span>
           <h2 className="font-[Playfair_Display] font-normal leading-[1.1] mb-4 sm:mb-5"
             style={{ fontSize: 'clamp(1.7rem, 5vw, 3.8rem)' }}>
@@ -1613,24 +1741,23 @@ function MissionVisionSection() {
             <div className="diamond" />
             <div className="line right" />
           </div>
-        </motion.div>
+        </div>
 
         {/* Mission + Vision Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 md:gap-8 lg:gap-10">
 
           {/* ─── MISSION CARD ─── */}
-          <motion.div
-            initial={{ opacity: 0, x: -40 }}
-            animate={inView ? { opacity: 1, x: 0 } : { opacity: 0, x: -40 }}
-            transition={{ duration: 0.9, delay: 0.15 }}
-            whileHover={{ y: -6 }}
-            className="lux-card p-6 sm:p-8 md:p-10 lg:p-12 relative overflow-hidden group">
-
-            {/* Hover glow */}
+          <div
+            className="lux-card p-6 sm:p-8 md:p-10 lg:p-12 relative overflow-hidden group transition-all duration-[900ms] ease-out hover:-translate-y-1.5"
+            style={{
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateX(0)' : 'translateX(-40px)',
+              transitionDelay: '150ms',
+            }}
+          >
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"
               style={{ background: 'radial-gradient(ellipse at top left, rgba(212,168,87,0.1), transparent 60%)' }} />
 
-            {/* Bible Verse */}
             <div className="relative mb-6 sm:mb-8 pl-5 sm:pl-7"
               style={{ borderLeft: '2px solid rgba(212,168,87,0.35)' }}>
               <p className="font-[Cormorant_Garamond] italic text-[0.9rem] sm:text-[1rem] md:text-[1.08rem] text-[#F5D5D8]/90 leading-[1.7] sm:leading-[1.8] mb-2">
@@ -1641,52 +1768,47 @@ function MissionVisionSection() {
               </span>
             </div>
 
-            {/* Icon */}
-            <motion.div
-              animate={{ rotate: [0, 4, -4, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+            <div
               className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center mb-5 sm:mb-6"
               style={{
                 background: 'linear-gradient(135deg, rgba(212,168,87,0.18), rgba(240,208,130,0.1))',
-                border: '1px solid rgba(212,168,87,0.4)'
-              }}>
+                border: '1px solid rgba(212,168,87,0.4)',
+                animation: 'rotateSubtle 5s ease-in-out infinite',
+              }}
+            >
               <span className="text-[1.2rem] sm:text-[1.4rem] text-[#F0D082]">✦</span>
-            </motion.div>
+            </div>
 
-            {/* Title */}
             <h3 className="font-[Playfair_Display] font-semibold mb-4 sm:mb-5 leading-tight"
               style={{ fontSize: 'clamp(1.3rem, 3.5vw, 1.9rem)' }}>
               <span className="text-white">Our </span>
               <span className="g-gold">Mission</span>
             </h3>
 
-            {/* Body */}
             <p className="font-[Cormorant_Garamond] text-[0.9rem] sm:text-[0.98rem] md:text-[1.08rem] text-[#E8E8ED]/85 leading-[1.75] sm:leading-[1.85] italic mb-6 sm:mb-7">
               The mission is to design and deliver high quality unisex jewellery that blends elegance, durability and individuality — helping every customer feel <span className="text-[#F0D082] not-italic font-normal">bold</span>, <span className="text-[#F0D082] not-italic font-normal">seen</span>, and <span className="text-[#F0D082] not-italic font-normal">luxuriously authentic</span> in their own skin.
             </p>
 
-            {/* Bottom accent */}
             <div className="flex items-center gap-2.5 sm:gap-3">
               <div className="w-7 sm:w-9 h-px bg-gradient-to-r from-[#D4A857] to-transparent" />
               <span className="text-[0.48rem] sm:text-[0.52rem] tracking-[0.3em] sm:tracking-[0.35em] text-[#F0D082]/70 uppercase font-semibold">
                 Elevate Your Style
               </span>
             </div>
-          </motion.div>
+          </div>
 
           {/* ─── VISION CARD ─── */}
-          <motion.div
-            initial={{ opacity: 0, x: 40 }}
-            animate={inView ? { opacity: 1, x: 0 } : { opacity: 0, x: 40 }}
-            transition={{ duration: 0.9, delay: 0.3 }}
-            whileHover={{ y: -6 }}
-            className="lux-card p-6 sm:p-8 md:p-10 lg:p-12 relative overflow-hidden group">
-
-            {/* Hover glow */}
+          <div
+            className="lux-card p-6 sm:p-8 md:p-10 lg:p-12 relative overflow-hidden group transition-all duration-[900ms] ease-out hover:-translate-y-1.5"
+            style={{
+              opacity: inView ? 1 : 0,
+              transform: inView ? 'translateX(0)' : 'translateX(40px)',
+              transitionDelay: '300ms',
+            }}
+          >
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"
               style={{ background: 'radial-gradient(ellipse at top right, rgba(244,194,194,0.1), transparent 60%)' }} />
 
-            {/* Bible Verse */}
             <div className="relative mb-6 sm:mb-8 pl-5 sm:pl-7"
               style={{ borderLeft: '2px solid rgba(232,180,184,0.35)' }}>
               <p className="font-[Cormorant_Garamond] italic text-[0.9rem] sm:text-[1rem] md:text-[1.08rem] text-[#F5D5D8]/90 leading-[1.7] sm:leading-[1.8] mb-2">
@@ -1697,49 +1819,46 @@ function MissionVisionSection() {
               </span>
             </div>
 
-            {/* Icon */}
-            <motion.div
-              animate={{ rotate: [0, -4, 4, 0] }}
-              transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
+            <div
               className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center mb-5 sm:mb-6"
               style={{
                 background: 'linear-gradient(135deg, rgba(232,180,184,0.18), rgba(244,194,194,0.1))',
-                border: '1px solid rgba(232,180,184,0.4)'
-              }}>
+                border: '1px solid rgba(232,180,184,0.4)',
+                animation: 'rotateSubtleReverse 5s ease-in-out infinite 0.5s',
+              }}
+            >
               <span className="text-[1.2rem] sm:text-[1.4rem] text-[#F4C2C2]">◈</span>
-            </motion.div>
+            </div>
 
-            {/* Title */}
             <h3 className="font-[Playfair_Display] font-semibold mb-4 sm:mb-5 leading-tight"
               style={{ fontSize: 'clamp(1.3rem, 3.5vw, 1.9rem)' }}>
               <span className="text-white">Our </span>
               <span className="g-rose">Vision</span>
             </h3>
 
-            {/* Body */}
             <p className="font-[Cormorant_Garamond] text-[0.9rem] sm:text-[0.98rem] md:text-[1.08rem] text-[#E8E8ED]/85 leading-[1.75] sm:leading-[1.85] italic mb-6 sm:mb-7">
               To inspire self-expression and confidence through exquisite jewellery crafted for <span className="text-[#F4C2C2] not-italic font-normal">kings</span>, <span className="text-[#F4C2C2] not-italic font-normal">queens</span>, and everyone <span className="text-[#F4C2C2] not-italic font-normal">born to stand out</span>.
             </p>
 
-            {/* Bottom accent */}
             <div className="flex items-center gap-2.5 sm:gap-3">
               <div className="w-7 sm:w-9 h-px bg-gradient-to-r from-[#E8B4B8] to-transparent" />
               <span className="text-[0.48rem] sm:text-[0.52rem] tracking-[0.3em] sm:tracking-[0.35em] text-[#F4C2C2]/70 uppercase font-semibold">
                 Elevate Your Time
               </span>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* ─── MOTTO ─── */}
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
-          transition={{ duration: 0.9, delay: 0.55 }}
-          className="mt-10 sm:mt-14 md:mt-16 lg:mt-20 text-center">
-
+        <div
+          className="mt-10 sm:mt-14 md:mt-16 lg:mt-20 text-center transition-all duration-[900ms] ease-out"
+          style={{
+            opacity: inView ? 1 : 0,
+            transform: inView ? 'translateY(0)' : 'translateY(28px)',
+            transitionDelay: '550ms',
+          }}
+        >
           <div className="inline-block relative">
-            {/* Soft glow behind */}
             <div className="absolute inset-0 blur-2xl opacity-30 pointer-events-none rounded-lg"
               style={{ background: 'linear-gradient(90deg, rgba(212,168,87,0.4), rgba(232,180,184,0.4), rgba(244,194,194,0.4))' }} />
 
@@ -1760,7 +1879,6 @@ function MissionVisionSection() {
                 Elegant in Every Detail
               </div>
 
-              {/* Decorative dots */}
               <div className="flex items-center justify-center gap-2 mt-4 sm:mt-5">
                 <div className="w-1.5 h-1.5 rounded-full bg-[#D4A857]/50" />
                 <div className="w-1.5 h-1.5 rounded-full bg-[#E8B4B8]/50" />
@@ -1768,7 +1886,7 @@ function MissionVisionSection() {
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
 
       </div>
     </section>
@@ -1790,11 +1908,14 @@ function Footer({ scrollToSection }) {
             </p>
             <div className="flex gap-2 sm:gap-2.5">
               {['f', 'i', 't', 'y'].map((icon, i) => (
-                <motion.a key={i} href="#" whileHover={{ scale: 1.15, y: -3 }}
-                  className="w-8 sm:w-9 h-8 sm:h-9 rounded-full flex items-center justify-center text-[#F5D5D8] text-[0.65rem] sm:text-[0.7rem] font-bold no-underline uppercase transition-all"
-                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(232,180,184,0.25)' }}>
+                <a
+                  key={i}
+                  href="#"
+                  className="w-8 sm:w-9 h-8 sm:h-9 rounded-full flex items-center justify-center text-[#F5D5D8] text-[0.65rem] sm:text-[0.7rem] font-bold no-underline uppercase transition-all duration-200 hover:scale-115 hover:-translate-y-1"
+                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(232,180,184,0.25)' }}
+                >
                   {icon}
-                </motion.a>
+                </a>
               ))}
             </div>
           </div>
@@ -1853,22 +1974,29 @@ function ProductModal({ product, onClose, addToCart, toggleWishlist, isInWishlis
   const [selImg, setSelImg] = useState(0);
   const [qty, setQty] = useState(1);
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+    <div
       className="fixed inset-0 z-[4000] flex items-center justify-center overflow-y-auto p-3 sm:p-4 md:p-6"
-      style={{ background: 'rgba(7,22,45,0.95)', backdropFilter: 'blur(14px)' }}
-      onClick={onClose}>
-      <motion.div initial={{ scale: 0.88, opacity: 0, y: 30 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.88, opacity: 0 }}
-        transition={{ type: 'spring', damping: 24 }}
+      style={{ background: 'rgba(7,22,45,0.95)', backdropFilter: 'blur(14px)', animation: 'fadeIn 0.3s ease-out' }}
+      onClick={onClose}
+    >
+      <div
         className="w-full overflow-y-auto"
-        style={{ background: 'linear-gradient(180deg,#122850,#0B1E3D)', border: '1px solid rgba(232,180,184,0.25)', borderRadius: 6, maxWidth: 1000, maxHeight: '95vh', boxShadow: '0 50px 120px rgba(0,0,0,0.8)' }}
-        onClick={e => e.stopPropagation()}>
+        style={{
+          background: 'linear-gradient(180deg,#122850,#0B1E3D)',
+          border: '1px solid rgba(232,180,184,0.25)',
+          borderRadius: 6,
+          maxWidth: 1000,
+          maxHeight: '95vh',
+          boxShadow: '0 50px 120px rgba(0,0,0,0.8)',
+          animation: 'modalPopIn 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+        onClick={e => e.stopPropagation()}
+      >
         <div className="flex justify-between items-center gap-2 sm:gap-3 p-3 sm:p-4 md:p-5" style={{ borderBottom: '1px solid rgba(232,180,184,0.15)' }}>
           <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-            <motion.button
+            <button
               onClick={onBackToHome}
-              whileHover={{ scale: 1.05, x: -3 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-full cursor-pointer transition-all flex-shrink-0"
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-full cursor-pointer transition-all duration-200 flex-shrink-0 hover:scale-105 hover:-translate-x-0.5 active:scale-95"
               style={{
                 background: 'linear-gradient(135deg,rgba(232,180,184,0.12),rgba(244,194,194,0.08))',
                 border: '1px solid rgba(232,180,184,0.35)',
@@ -1879,35 +2007,41 @@ function ProductModal({ product, onClose, addToCart, toggleWishlist, isInWishlis
               </svg>
               <span className="text-[0.55rem] sm:text-[0.6rem] md:text-[0.66rem] tracking-[0.16em] sm:tracking-[0.18em] uppercase font-semibold hidden sm:inline">Back to Home</span>
               <span className="text-[0.55rem] tracking-[0.16em] uppercase font-semibold sm:hidden">Home</span>
-            </motion.button>
+            </button>
 
             <div className="flex-1 min-w-0">
               <div className="text-[0.5rem] sm:text-[0.55rem] md:text-[0.58rem] tracking-[0.22em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase truncate" style={{ marginBottom: 3 }}>{product.category}</div>
               <h2 className="font-[Playfair_Display] font-medium text-[0.95rem] sm:text-[1.15rem] md:text-[1.35rem] truncate">{product.name}</h2>
             </div>
           </div>
-          <motion.button onClick={onClose} whileHover={{ scale: 1.1, rotate: 90 }} whileTap={{ scale: 0.9 }}
-            className="w-8 sm:w-9 md:w-10 h-8 sm:h-9 md:h-10 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] flex-shrink-0"
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <button
+            onClick={onClose}
+            className="w-8 sm:w-9 md:w-10 h-8 sm:h-9 md:h-10 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] flex-shrink-0 transition-transform duration-200 hover:scale-110 hover:rotate-90 active:scale-90"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+          >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="sm:w-[14px] sm:h-[14px]"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-          </motion.button>
+          </button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2">
           <div className="p-4 sm:p-5 md:p-6 md:pr-3 lg:pr-4">
             <div className="overflow-hidden mb-3 w-full" style={{ borderRadius: 4, height: 'clamp(220px, 50vw, 380px)', border: '1px solid rgba(232,180,184,0.2)' }}>
-              <AnimatePresence mode="wait">
-                <motion.img key={selImg} src={product.images[selImg]} alt={product.name}
-                  initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}
-                  className="w-full h-full object-cover" />
-              </AnimatePresence>
+              <img
+                key={selImg}
+                src={product.images[selImg]}
+                alt={product.name}
+                className="w-full h-full object-cover"
+                style={{ animation: 'imgFade 0.4s ease-out' }}
+              />
             </div>
             <div className="flex gap-1.5 sm:gap-2">
               {product.images.map((img, i) => (
-                <motion.button key={i} onClick={() => setSelImg(i)} whileHover={{ scale: 1.05 }}
-                  className="w-12 sm:w-14 md:w-16 h-12 sm:h-14 md:h-16 overflow-hidden cursor-pointer p-0 bg-none flex-shrink-0"
-                  style={{ borderRadius: 4, border: `2px solid ${selImg === i ? '#E8B4B8' : 'rgba(255,255,255,0.08)'}`, transition: 'border .3s' }}>
+                <button
+                  key={i}
+                  onClick={() => setSelImg(i)}
+                  className="w-12 sm:w-14 md:w-16 h-12 sm:h-14 md:h-16 overflow-hidden cursor-pointer p-0 bg-none flex-shrink-0 transition-transform duration-200 hover:scale-105"
+                  style={{ borderRadius: 4, border: `2px solid ${selImg === i ? '#E8B4B8' : 'rgba(255,255,255,0.08)'}`, transition: 'border .3s, transform .2s' }}>
                   <img src={img} alt="" className="w-full h-full object-cover" />
-                </motion.button>
+                </button>
               ))}
             </div>
           </div>
@@ -1939,28 +2073,37 @@ function ProductModal({ product, onClose, addToCart, toggleWishlist, isInWishlis
             </div>
             <div className="flex gap-2 sm:gap-2.5 mb-2 sm:mb-2.5 flex-wrap sm:flex-nowrap">
               <div className="flex items-center gap-3 sm:gap-3.5 flex-shrink-0" style={{ padding: '0 12px sm:14px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(232,180,184,0.2)', borderRadius: 2, height: 42 }}>
-                <motion.button onClick={() => setQty(Math.max(1, qty - 1))} whileHover={{ scale: 1.2 }} whileTap={{ scale: 0.85 }}
-                  className="bg-none border-none text-[#F5D5D8] cursor-pointer w-5 h-5 flex items-center justify-center" style={{ fontSize: '1rem', lineHeight: 1 }}>−</motion.button>
+                <button
+                  onClick={() => setQty(Math.max(1, qty - 1))}
+                  className="bg-none border-none text-[#F5D5D8] cursor-pointer w-5 h-5 flex items-center justify-center transition-transform duration-150 hover:scale-125 active:scale-85"
+                  style={{ fontSize: '1rem', lineHeight: 1 }}
+                >−</button>
                 <span className="font-semibold text-center" style={{ minWidth: 20, fontSize: '0.85rem' }}>{qty}</span>
-                <motion.button onClick={() => setQty(Math.min(product.stock, qty + 1))} whileHover={{ scale: 1.2 }} whileTap={{ scale: 0.85 }}
-                  className="bg-none border-none text-[#F5D5D8] cursor-pointer w-5 h-5 flex items-center justify-center" style={{ fontSize: '1rem', lineHeight: 1 }}>+</motion.button>
+                <button
+                  onClick={() => setQty(Math.min(product.stock, qty + 1))}
+                  className="bg-none border-none text-[#F5D5D8] cursor-pointer w-5 h-5 flex items-center justify-center transition-transform duration-150 hover:scale-125 active:scale-85"
+                  style={{ fontSize: '1rem', lineHeight: 1 }}
+                >+</button>
               </div>
-              <motion.button className="btn-primary flex-1 min-w-0" style={{ padding: '10px', fontSize: '0.6rem' }}
-                whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
-                onClick={() => { for (let i = 0; i < qty; i++) addToCart(product); onClose(); }}>
+              <button
+                className="btn-primary flex-1 min-w-0 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.97]"
+                style={{ padding: '10px', fontSize: '0.6rem' }}
+                onClick={() => { for (let i = 0; i < qty; i++) addToCart(product); onClose(); }}
+              >
                 <CartIcon size={10} /> Add to Cart
-              </motion.button>
+              </button>
             </div>
-            <motion.button className="btn-ghost w-full mb-2 sm:mb-2.5" style={{ fontSize: '0.6rem' }}
-              whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} onClick={() => toggleWishlist(product)}>
+            <button
+              className="btn-ghost w-full mb-2 sm:mb-2.5 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.97]"
+              style={{ fontSize: '0.6rem' }}
+              onClick={() => toggleWishlist(product)}
+            >
               <HeartIcon filled={isInWishlist} size={10} /> {isInWishlist ? 'Remove from Wishlist' : 'Add to Wishlist'}
-            </motion.button>
+            </button>
 
-            <motion.button
+            <button
               onClick={onBackToHome}
-              whileHover={{ scale: 1.02, y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              className="w-full flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-sm cursor-pointer transition-all"
+              className="w-full flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-sm cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.97]"
               style={{
                 background: 'transparent',
                 border: '1px solid rgba(244,194,194,0.2)',
@@ -1976,11 +2119,11 @@ function ProductModal({ product, onClose, addToCart, toggleWishlist, isInWishlis
                 <polyline points="9 22 9 12 15 12 15 22"/>
               </svg>
               Continue Browsing
-            </motion.button>
+            </button>
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -1989,25 +2132,34 @@ function ProductModal({ product, onClose, addToCart, toggleWishlist, isInWishlis
 // ============================================================
 function CartModal({ cartItems, onClose, removeFromCart, updateQuantity, subtotal, tax, shipping, total, setShowCheckout }) {
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+    <div
       className="fixed inset-0 z-[3000] flex justify-end"
-      style={{ background: 'rgba(7,22,45,0.7)', backdropFilter: 'blur(6px)' }}
-      onClick={onClose}>
-      <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'tween', duration: 0.4 }}
+      style={{ background: 'rgba(7,22,45,0.7)', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.3s ease-out' }}
+      onClick={onClose}
+    >
+      <div
         className="w-full h-screen flex flex-col"
-        style={{ maxWidth: 460, background: 'linear-gradient(180deg,#0B1E3D,#07162D)', borderLeft: '1px solid rgba(232,180,184,0.2)' }}
-        onClick={e => e.stopPropagation()}>
+        style={{
+          maxWidth: 460,
+          background: 'linear-gradient(180deg,#0B1E3D,#07162D)',
+          borderLeft: '1px solid rgba(232,180,184,0.2)',
+          animation: 'slideInRightFull 0.4s ease-out',
+        }}
+        onClick={e => e.stopPropagation()}
+      >
         <div className="flex justify-between items-center sticky top-0 z-10"
           style={{ padding: '18px 18px 14px sm:22px 22px 18px', borderBottom: '1px solid rgba(232,180,184,0.15)', background: '#0B1E3D' }}>
           <div className="min-w-0 pl-5">
             <div className="text-[0.5rem] sm:text-[0.55rem] md:text-[0.58rem] tracking-[0.22em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase mb-1">Your Selection</div>
             <h2 className="font-[Playfair_Display] font-medium text-[1.1rem] sm:text-[1.2rem] md:text-[1.3rem]">Cart <span className="text-white/50 font-normal text-[0.85rem] sm:text-[0.9rem]">({cartItems.length})</span></h2>
           </div>
-          <motion.button onClick={onClose} whileHover={{ scale: 1.1, rotate: 90 }} whileTap={{ scale: 0.9 }}
-            className="w-8 sm:w-9 h-8 sm:h-9 mr-4 sm:mr-5 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] flex-shrink-0"
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <button
+            onClick={onClose}
+            className="w-8 sm:w-9 h-8 sm:h-9 mr-4 sm:mr-5 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] flex-shrink-0 transition-transform duration-200 hover:scale-110 hover:rotate-90 active:scale-90"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+          >
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="sm:w-3 sm:h-3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-          </motion.button>
+          </button>
         </div>
         <div className="flex-1 overflow-y-auto" style={{ padding: '14px 18px sm:16px 22px' }}>
           {cartItems.length === 0 ? (
@@ -2017,29 +2169,34 @@ function CartModal({ cartItems, onClose, removeFromCart, updateQuantity, subtota
               <button className="btn-primary" onClick={onClose}>Continue Shopping</button>
             </div>
           ) : (
-            <AnimatePresence>
-              {cartItems.map(item => (
-                <motion.div key={item.id} layout initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }}
-                  className="flex gap-2.5 sm:gap-3 items-center" style={{ padding: '12px 0 sm:14px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                  <div className="w-14 sm:w-16 h-14 sm:h-16 overflow-hidden flex-shrink-0" style={{ borderRadius: 4, border: '1px solid rgba(232,180,184,0.2)' }}>
-                    <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+            cartItems.map(item => (
+              <div
+                key={item.id}
+                className="flex gap-2.5 sm:gap-3 items-center"
+                style={{
+                  padding: '12px 0 sm:14px 0',
+                  borderBottom: '1px solid rgba(255,255,255,0.05)',
+                  animation: 'slideInLeft 0.3s ease-out',
+                }}
+              >
+                <div className="w-14 sm:w-16 h-14 sm:h-16 overflow-hidden flex-shrink-0" style={{ borderRadius: 4, border: '1px solid rgba(232,180,184,0.2)' }}>
+                  <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[0.48rem] sm:text-[0.5rem] md:text-[0.55rem] text-[#F4C2C2] tracking-[0.16em] sm:tracking-[0.18em] uppercase mb-0.5 truncate">{item.category}</div>
+                  <div className="font-[Playfair_Display] font-medium truncate mb-0.5 text-[0.8rem] sm:text-[0.85rem] md:text-[0.9rem]">{item.name}</div>
+                  <div className="g-gold font-semibold text-[0.88rem] sm:text-[0.95rem]" style={{ fontFamily: 'Playfair Display' }}>${(item.price * item.quantity).toLocaleString()}</div>
+                </div>
+                <div className="flex flex-col items-center gap-1 sm:gap-1.5 flex-shrink-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2" style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 2, padding: '3px 6px sm:4px 8px', border: '1px solid rgba(232,180,184,0.2)' }}>
+                    <button onClick={() => updateQuantity(item.id, -1)} className="bg-none border-none text-[#F5D5D8] cursor-pointer w-3.5 sm:w-4 h-3.5 sm:h-4 flex items-center justify-center text-[0.85rem] sm:text-[0.95rem]">−</button>
+                    <span className="font-semibold text-center" style={{ minWidth: 10, fontSize: '0.75rem' }}>{item.quantity}</span>
+                    <button onClick={() => updateQuantity(item.id, 1)} className="bg-none border-none text-[#F5D5D8] cursor-pointer w-3.5 sm:w-4 h-3.5 sm:h-4 flex items-center justify-center text-[0.85rem] sm:text-[0.95rem]">+</button>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[0.48rem] sm:text-[0.5rem] md:text-[0.55rem] text-[#F4C2C2] tracking-[0.16em] sm:tracking-[0.18em] uppercase mb-0.5 truncate">{item.category}</div>
-                    <div className="font-[Playfair_Display] font-medium truncate mb-0.5 text-[0.8rem] sm:text-[0.85rem] md:text-[0.9rem]">{item.name}</div>
-                    <div className="g-gold font-semibold text-[0.88rem] sm:text-[0.95rem]" style={{ fontFamily: 'Playfair Display' }}>${(item.price * item.quantity).toLocaleString()}</div>
-                  </div>
-                  <div className="flex flex-col items-center gap-1 sm:gap-1.5 flex-shrink-0">
-                    <div className="flex items-center gap-1.5 sm:gap-2" style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 2, padding: '3px 6px sm:4px 8px', border: '1px solid rgba(232,180,184,0.2)' }}>
-                      <button onClick={() => updateQuantity(item.id, -1)} className="bg-none border-none text-[#F5D5D8] cursor-pointer w-3.5 sm:w-4 h-3.5 sm:h-4 flex items-center justify-center text-[0.85rem] sm:text-[0.95rem]">−</button>
-                      <span className="font-semibold text-center" style={{ minWidth: 10, fontSize: '0.75rem' }}>{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.id, 1)} className="bg-none border-none text-[#F5D5D8] cursor-pointer w-3.5 sm:w-4 h-3.5 sm:h-4 flex items-center justify-center text-[0.85rem] sm:text-[0.95rem]">+</button>
-                    </div>
-                    <button onClick={() => removeFromCart(item.id)} className="bg-none border-none cursor-pointer tracking-[0.12em] sm:tracking-[0.14em] uppercase font-medium" style={{ color: 'rgba(255,180,193,0.6)', fontSize: '0.5rem' }}>Remove</button>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                  <button onClick={() => removeFromCart(item.id)} className="bg-none border-none cursor-pointer tracking-[0.12em] sm:tracking-[0.14em] uppercase font-medium" style={{ color: 'rgba(255,180,193,0.6)', fontSize: '0.5rem' }}>Remove</button>
+                </div>
+              </div>
+            ))
           )}
         </div>
         {cartItems.length > 0 && (
@@ -2056,15 +2213,17 @@ function CartModal({ cartItems, onClose, removeFromCart, updateQuantity, subtota
               </div>
             </div>
             {subtotal > 10000 && <div className="text-center text-[#F5D5D8] tracking-[0.12em] sm:tracking-[0.14em] mb-2 sm:mb-2.5 italic text-[0.58rem] sm:text-[0.62rem]">✦ Complimentary shipping unlocked</div>}
-            <motion.button className="btn-primary w-full" style={{ justifyContent: 'center', padding: '13px', fontSize: '0.65rem' }}
-              whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
-              onClick={() => { setShowCheckout(true); onClose(); }}>
+            <button
+              className="btn-primary w-full transition-transform duration-200 hover:scale-[1.02] active:scale-[0.97]"
+              style={{ justifyContent: 'center', padding: '13px', fontSize: '0.65rem' }}
+              onClick={() => { setShowCheckout(true); onClose(); }}
+            >
               Secure Checkout <ArrowRight size={11} />
-            </motion.button>
+            </button>
           </div>
         )}
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -2106,41 +2265,55 @@ function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, che
   const steps = ['Contact', 'Shipping', 'Payment'];
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+    <div
       className="fixed inset-0 z-[3000] flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto"
-      style={{ background: 'rgba(7,22,45,0.95)', backdropFilter: 'blur(14px)' }}
-      onClick={onClose}>
-      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+      style={{ background: 'rgba(7,22,45,0.95)', backdropFilter: 'blur(14px)', animation: 'fadeIn 0.3s ease-out' }}
+      onClick={onClose}
+    >
+      <div
         className="w-full overflow-y-auto"
-        style={{ background: 'linear-gradient(180deg,#122850,#0B1E3D)', border: '1px solid rgba(232,180,184,0.25)', borderRadius: 6, maxWidth: 900, maxHeight: '95vh', boxShadow: '0 50px 120px rgba(0,0,0,0.8)' }}
-        onClick={e => e.stopPropagation()}>
+        style={{
+          background: 'linear-gradient(180deg,#122850,#0B1E3D)',
+          border: '1px solid rgba(232,180,184,0.25)',
+          borderRadius: 6,
+          maxWidth: 900,
+          maxHeight: '95vh',
+          boxShadow: '0 50px 120px rgba(0,0,0,0.8)',
+          animation: 'modalPopIn 0.4s ease-out',
+        }}
+        onClick={e => e.stopPropagation()}
+      >
         <div className="flex justify-between items-center p-4 sm:p-5 md:p-6" style={{ borderBottom: '1px solid rgba(232,180,184,0.15)' }}>
           <div className="min-w-0">
             <div className="text-[0.5rem] sm:text-[0.55rem] md:text-[0.58rem] tracking-[0.22em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase mb-1">Secure Purchase</div>
             <h2 className="font-[Playfair_Display] font-medium text-[1.1rem] sm:text-[1.2rem] md:text-[1.4rem]">Checkout</h2>
           </div>
-          <motion.button onClick={onClose} whileHover={{ scale: 1.1, rotate: 90 }} whileTap={{ scale: 0.9 }}
-            className="w-8 sm:w-9 md:w-10 h-8 sm:h-9 md:h-10 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] flex-shrink-0"
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <button
+            onClick={onClose}
+            className="w-8 sm:w-9 md:w-10 h-8 sm:h-9 md:h-10 rounded-full cursor-pointer flex items-center justify-center text-[#E8E8ED] flex-shrink-0 transition-transform duration-200 hover:scale-110 hover:rotate-90 active:scale-90"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+          >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="sm:w-[14px] sm:h-[14px]">
               <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
             </svg>
-          </motion.button>
+          </button>
         </div>
 
         <div className="flex items-center overflow-x-auto no-scrollbar p-4 sm:p-5 md:p-6" style={{ borderBottom: '1px solid rgba(232,180,184,0.15)' }}>
           {steps.map((step, i) => (
             <React.Fragment key={step}>
               <div className="flex items-center gap-2 flex-shrink-0">
-                <motion.div animate={{ scale: checkoutStep === i + 1 ? [1, 1.1, 1] : 1 }}
-                  className="w-7 sm:w-8 md:w-9 h-7 sm:h-8 md:h-9 rounded-full flex items-center justify-center font-bold text-[0.7rem] sm:text-[0.75rem] md:text-[0.8rem]"
+                <div
+                  className="w-7 sm:w-8 md:w-9 h-7 sm:h-8 md:h-9 rounded-full flex items-center justify-center font-bold text-[0.7rem] sm:text-[0.75rem] md:text-[0.8rem] transition-all duration-300"
                   style={{
                     background: checkoutStep >= i + 1 ? 'linear-gradient(135deg,#F0D082,#E8B4B8)' : 'rgba(255,255,255,0.04)',
                     color: checkoutStep >= i + 1 ? '#07162D' : 'rgba(255,255,255,0.5)',
-                    border: checkoutStep < i + 1 ? '1px solid rgba(255,255,255,0.1)' : 'none'
-                  }}>
+                    border: checkoutStep < i + 1 ? '1px solid rgba(255,255,255,0.1)' : 'none',
+                    animation: checkoutStep === i + 1 ? 'stepPulse 0.6s ease-out' : 'none',
+                  }}
+                >
                   {checkoutStep > i + 1 ? '✓' : i + 1}
-                </motion.div>
+                </div>
                 <span className="font-semibold tracking-[0.12em] sm:tracking-[0.14em] uppercase text-[0.6rem] sm:text-[0.65rem] md:text-[0.7rem] hidden sm:inline"
                   style={{ color: checkoutStep >= i + 1 ? '#F5D5D8' : 'rgba(255,255,255,0.5)' }}>{step}</span>
               </div>
@@ -2155,66 +2328,67 @@ function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, che
         <form onSubmit={submit}>
           <div className="grid grid-cols-1 md:grid-cols-[1fr_300px]">
             <div className="p-4 sm:p-5 md:p-6">
-              <AnimatePresence mode="wait">
-                {checkoutStep === 1 && (
-                  <motion.div key="s1" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }}>
-                    <div className="text-[0.62rem] sm:text-[0.68rem] md:text-[0.7rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">Contact Information</div>
-                    <FI label="Full Name" name="fullName" value={form.fullName} onChange={update} required />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                      <FI label="Email" name="email" type="email" value={form.email} onChange={update} required />
-                      <FI label="Phone" name="phone" type="tel" value={form.phone} onChange={update} required />
+              {checkoutStep === 1 && (
+                <div key="s1" style={{ animation: 'slideStepIn 0.35s ease-out' }}>
+                  <div className="text-[0.62rem] sm:text-[0.68rem] md:text-[0.7rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">Contact Information</div>
+                  <FI label="Full Name" name="fullName" value={form.fullName} onChange={update} required />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                    <FI label="Email" name="email" type="email" value={form.email} onChange={update} required />
+                    <FI label="Phone" name="phone" type="tel" value={form.phone} onChange={update} required />
+                  </div>
+                </div>
+              )}
+              {checkoutStep === 2 && (
+                <div key="s2" style={{ animation: 'slideStepIn 0.35s ease-out' }}>
+                  <div className="text-[0.62rem] sm:text-[0.68rem] md:text-[0.7rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">Shipping Address</div>
+                  <FI label="Street Address" name="address" value={form.address} onChange={update} required />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                    <FI label="Country" name="country" value={form.country} onChange={update} required />
+                    <FI label="State" name="state" value={form.state} onChange={update} required />
+                    <FI label="City" name="city" value={form.city} onChange={update} required />
+                    <FI label="ZIP Code" name="zipCode" value={form.zipCode} onChange={update} required />
+                  </div>
+                </div>
+              )}
+              {checkoutStep === 3 && (
+                <div key="s3" style={{ animation: 'slideStepIn 0.35s ease-out' }}>
+                  <div className="text-[0.62rem] sm:text-[0.68rem] md:text-[0.7rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">Payment Method</div>
+                  <div className="flex flex-col gap-2 mb-4 sm:mb-5">
+                    {[['card', '💳 Credit / Debit Card'], ['bank', '🏦 Bank Transfer'], ['mobile', '📱 Mobile Payment']].map(([val, lbl]) => (
+                      <label key={val} className="flex items-center gap-3 cursor-pointer transition-all"
+                        style={{
+                          padding: '12px 14px', borderRadius: 4,
+                          background: form.paymentMethod === val ? 'rgba(232,180,184,0.1)' : 'rgba(255,255,255,0.02)',
+                          border: `1px solid ${form.paymentMethod === val ? 'rgba(232,180,184,0.45)' : 'rgba(255,255,255,0.05)'}`
+                        }}>
+                        <input type="radio" name="paymentMethod" value={val} checked={form.paymentMethod === val} onChange={update} style={{ accentColor: '#E8B4B8' }} />
+                        <span className="font-medium text-[0.8rem] sm:text-[0.85rem]">{lbl}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {form.paymentMethod === 'card' && (
+                    <div style={{ animation: 'fadeInUp 0.3s ease-out' }}>
+                      <FI label="Card Number" name="cardNumber" placeholder="1234 5678 9012 3456" value={form.cardNumber} onChange={update} required />
+                      <FI label="Cardholder Name" name="cardName" value={form.cardName} onChange={update} required />
+                      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                        <FI label="Expiry" name="expiryDate" placeholder="MM/YY" value={form.expiryDate} onChange={update} required />
+                        <FI label="CVV" name="cvv" placeholder="123" value={form.cvv} onChange={update} required />
+                      </div>
                     </div>
-                  </motion.div>
-                )}
-                {checkoutStep === 2 && (
-                  <motion.div key="s2" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }}>
-                    <div className="text-[0.62rem] sm:text-[0.68rem] md:text-[0.7rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">Shipping Address</div>
-                    <FI label="Street Address" name="address" value={form.address} onChange={update} required />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                      <FI label="Country" name="country" value={form.country} onChange={update} required />
-                      <FI label="State" name="state" value={form.state} onChange={update} required />
-                      <FI label="City" name="city" value={form.city} onChange={update} required />
-                      <FI label="ZIP Code" name="zipCode" value={form.zipCode} onChange={update} required />
-                    </div>
-                  </motion.div>
-                )}
-                {checkoutStep === 3 && (
-                  <motion.div key="s3" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }}>
-                    <div className="text-[0.62rem] sm:text-[0.68rem] md:text-[0.7rem] tracking-[0.18em] sm:tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-4 sm:mb-5">Payment Method</div>
-                    <div className="flex flex-col gap-2 mb-4 sm:mb-5">
-                      {[['card', '💳 Credit / Debit Card'], ['bank', '🏦 Bank Transfer'], ['mobile', '📱 Mobile Payment']].map(([val, lbl]) => (
-                        <label key={val} className="flex items-center gap-3 cursor-pointer transition-all"
-                          style={{
-                            padding: '12px 14px', borderRadius: 4,
-                            background: form.paymentMethod === val ? 'rgba(232,180,184,0.1)' : 'rgba(255,255,255,0.02)',
-                            border: `1px solid ${form.paymentMethod === val ? 'rgba(232,180,184,0.45)' : 'rgba(255,255,255,0.05)'}`
-                          }}>
-                          <input type="radio" name="paymentMethod" value={val} checked={form.paymentMethod === val} onChange={update} style={{ accentColor: '#E8B4B8' }} />
-                          <span className="font-medium text-[0.8rem] sm:text-[0.85rem]">{lbl}</span>
-                        </label>
-                      ))}
-                    </div>
-                    {form.paymentMethod === 'card' && (
-                      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-                        <FI label="Card Number" name="cardNumber" placeholder="1234 5678 9012 3456" value={form.cardNumber} onChange={update} required />
-                        <FI label="Cardholder Name" name="cardName" value={form.cardName} onChange={update} required />
-                        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                          <FI label="Expiry" name="expiryDate" placeholder="MM/YY" value={form.expiryDate} onChange={update} required />
-                          <FI label="CVV" name="cvv" placeholder="123" value={form.cvv} onChange={update} required />
-                        </div>
-                      </motion.div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  )}
+                </div>
+              )}
 
               <div className="flex gap-2.5 sm:gap-3 justify-end mt-4 sm:mt-5 flex-wrap">
                 {checkoutStep > 1 && (
                   <button type="button" className="btn-ghost" onClick={() => setCheckoutStep(checkoutStep - 1)}>← Back</button>
                 )}
-                <motion.button type="submit" className="btn-primary" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
+                <button
+                  type="submit"
+                  className="btn-primary transition-transform duration-200 hover:scale-[1.02] active:scale-[0.97]"
+                >
                   {checkoutStep === 3 ? 'Place Order ✦' : 'Continue →'}
-                </motion.button>
+                </button>
               </div>
             </div>
 
@@ -2252,8 +2426,8 @@ function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, che
             </div>
           </div>
         </form>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -2262,22 +2436,47 @@ function CheckoutModal({ cartItems, onClose, subtotal, tax, shipping, total, che
 // ============================================================
 function OrderSuccessModal({ onClose }) {
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+    <div
       className="fixed inset-0 z-[3000] flex items-center justify-center p-4 sm:p-6"
-      style={{ background: 'rgba(7,22,45,0.95)', backdropFilter: 'blur(14px)' }}>
-      <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ type: 'spring', damping: 22 }}
+      style={{ background: 'rgba(7,22,45,0.95)', backdropFilter: 'blur(14px)', animation: 'fadeIn 0.3s ease-out' }}
+    >
+      <div
         className="w-full text-center"
-        style={{ background: 'linear-gradient(180deg,#122850,#0B1E3D)', border: '1px solid rgba(232,180,184,0.3)', borderRadius: 8, padding: 'clamp(40px, 8vw, 70px) clamp(24px, 6vw, 52px)', maxWidth: 520, boxShadow: '0 50px 120px rgba(0,0,0,0.8)' }}>
+        style={{
+          background: 'linear-gradient(180deg,#122850,#0B1E3D)',
+          border: '1px solid rgba(232,180,184,0.3)',
+          borderRadius: 8,
+          padding: 'clamp(40px, 8vw, 70px) clamp(24px, 6vw, 52px)',
+          maxWidth: 520,
+          boxShadow: '0 50px 120px rgba(0,0,0,0.8)',
+          animation: 'successPop 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+      >
         <div className="relative mx-auto mb-5 sm:mb-6" style={{ width: 80, height: 80 }}>
-          <motion.div animate={{ rotate: 360 }} transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
-            className="absolute rounded-full" style={{ inset: -6, border: '1px solid transparent', borderTopColor: '#D4A857', borderRightColor: '#E8B4B8' }} />
-          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3, type: 'spring', stiffness: 200 }}
+          <div
+            className="absolute rounded-full"
+            style={{
+              inset: -6,
+              border: '1px solid transparent',
+              borderTopColor: '#D4A857',
+              borderRightColor: '#E8B4B8',
+              animation: 'spin 3s linear infinite',
+            }}
+          />
+          <div
             className="rounded-full flex items-center justify-center"
-            style={{ width: 80, height: 80, background: 'linear-gradient(135deg,#F0D082,#E8B4B8,#F4C2C2)', boxShadow: '0 0 60px rgba(232,180,184,0.5)' }}>
+            style={{
+              width: 80,
+              height: 80,
+              background: 'linear-gradient(135deg,#F0D082,#E8B4B8,#F4C2C2)',
+              boxShadow: '0 0 60px rgba(232,180,184,0.5)',
+              animation: 'checkPop 0.5s ease-out 0.3s both',
+            }}
+          >
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#07162D" strokeWidth="2.5"><polyline points="20,6 9,17 4,12" /></svg>
-          </motion.div>
+          </div>
         </div>
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
+        <div style={{ animation: 'fadeInUp 0.5s ease-out 0.5s both' }}>
           <h2 className="font-[Playfair_Display] font-medium leading-[1.15] mb-3" style={{ fontSize: 'clamp(1.6rem, 5vw, 2.2rem)' }}>
             Order Placed<br /><em className="g-mix italic font-semibold">Successfully</em>
           </h2>
@@ -2288,12 +2487,15 @@ function OrderSuccessModal({ onClose }) {
             Order #VLJ-{Math.floor(Math.random() * 100000)}
           </div>
           <br />
-          <motion.button className="btn-primary" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} onClick={onClose}>
+          <button
+            className="btn-primary transition-transform duration-200 hover:scale-105 active:scale-95"
+            onClick={onClose}
+          >
             Continue Shopping
-          </motion.button>
-        </motion.div>
-      </motion.div>
-    </motion.div>
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -2301,17 +2503,22 @@ function OrderSuccessModal({ onClose }) {
 // HELPERS
 // ============================================================
 function SectionHeader({ eyebrow, title, highlight, sub, inView, noCenter }) {
+  const isInView = inView !== undefined ? inView : true;
   return (
-    <motion.div initial={{ opacity: 0, y: 24 }}
-      animate={inView !== undefined ? (inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }) : { opacity: 1, y: 0 }}
-      transition={{ duration: 0.8 }}
-      className="mb-8 sm:mb-10 md:mb-14" style={{ textAlign: noCenter ? 'left' : 'center' }}>
+    <div
+      className="mb-8 sm:mb-10 md:mb-14 transition-all duration-[800ms] ease-out"
+      style={{
+        textAlign: noCenter ? 'left' : 'center',
+        opacity: isInView ? 1 : 0,
+        transform: isInView ? 'translateY(0)' : 'translateY(24px)',
+      }}
+    >
       <span className="pill pill-rose mb-3 sm:mb-4 md:mb-5 inline-flex">{eyebrow}</span>
       <h2 className="font-[Playfair_Display] font-normal leading-[1.1]" style={{ fontSize: 'clamp(1.6rem, 4.5vw, 3.6rem)', marginBottom: sub ? 12 : 0 }}>
         {title} <em className="g-mix italic font-semibold">{highlight}</em>
       </h2>
       {sub && <p className="font-[Cormorant_Garamond] text-[#E8E8ED] mx-auto italic text-[0.92rem] sm:text-[1rem] md:text-[1.1rem]" style={{ maxWidth: 560, margin: noCenter ? '0' : '0 auto' }}>{sub}</p>}
-    </motion.div>
+    </div>
   );
 }
 
