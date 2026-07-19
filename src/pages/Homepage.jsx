@@ -1400,52 +1400,30 @@ function ProductCard({ product, index, addToCart, toggleWishlist, isInWishlist, 
 }
 
 // ============================================================
-// BEST SELLERS - responsive
+// BEST SELLERS - Static grid (no auto-slide, no dots)
 // ============================================================
 function BestSellersSection({ products, addToCart, toggleWishlist, wishlist, setSelectedProduct }) {
-  const [idx, setIdx] = useState(0);
-  const [animKey, setAnimKey] = useState(0);
   const [ref, inView] = useInViewNative({ margin: '-100px' });
 
-  useEffect(() => {
-    const t = setInterval(() => setIdx(p => (p + 1) % products.length), 4500);
-    return () => clearInterval(t);
-  }, [products.length]);
-
-  // Trigger re-animation when idx changes
-  useEffect(() => {
-    setAnimKey(k => k + 1);
-  }, [idx]);
+  // Show top 4 bestsellers statically
+  const displayProducts = products.slice(0, 4);
 
   return (
     <section ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full" style={{ background: 'rgba(11,30,61,0.3)' }}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-8 sm:mb-10 md:mb-14 gap-4">
-          <SectionHeader eyebrow="Most Coveted" title="Bestselling" highlight="Signatures" sub="" inView={inView} noCenter />
-          <div className="flex gap-1.5 sm:gap-2">
-            {products.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setIdx(i)}
-                className="border-none cursor-pointer transition-all duration-300"
-                style={{
-                  height: 3,
-                  borderRadius: 2,
-                  width: i === idx ? 28 : 8,
-                  background: i === idx ? 'linear-gradient(90deg,#D4A857,#E8B4B8,#F4C2C2)' : 'rgba(232,180,184,0.2)',
-                }}
-              />
-            ))}
-          </div>
+        <div className="mb-8 sm:mb-10 md:mb-14">
+          <SectionHeader
+            eyebrow="Most Coveted"
+            title="Bestselling"
+            highlight="Signatures"
+            sub=""
+            inView={inView}
+            noCenter
+          />
         </div>
-        <div
-          key={animKey}
-          className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6"
-          style={{
-            animation: 'slideInRight 0.5s ease-out',
-          }}
-        >
-          {products.slice(idx, idx + 4).map((p, i) => (
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
+          {displayProducts.map((p, i) => (
             <ProductCard
               key={p.id}
               product={p}
