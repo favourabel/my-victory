@@ -1213,23 +1213,24 @@ function CategoriesSection({ categories, setSelectedCategory, scrollToSection })
 }
 
 // ============================================================
-// PRODUCTS SECTION - fully responsive
+// PRODUCTS SECTION - Fixed Blank Screen & Static
 // ============================================================
 function ProductsSection({ products, addToCart, toggleWishlist, wishlist, setSelectedProduct, selectedCategory, setSelectedCategory, sortBy, setSortBy, priceRange, setPriceRange }) {
-  const [ref, inView] = useInViewNative({ margin: '-100px' });
+  const [ref] = useInViewNative({ margin: '0px' }); // Margin set to 0 to trigger faster
+  
   return (
     <section id="products" ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full" style={{ background: 'rgba(11,30,61,0.3)' }}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
-        <SectionHeader eyebrow="The Boutique" title="Handpicked" highlight="Luxury Collection" sub="Masterpieces crafted for the discerning collector" inView={inView} />
+        <SectionHeader eyebrow="The Boutique" title="Handpicked" highlight="Luxury Collection" sub="Masterpieces crafted for the discerning collector" inView={true} />
+        
         <div
-          className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:flex-wrap items-stretch sm:items-end mb-8 sm:mb-10 md:mb-14 p-3 sm:p-4 md:p-6 rounded-md transition-all duration-500 ease-out"
+          className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:flex-wrap items-stretch sm:items-end mb-8 sm:mb-10 md:mb-14 p-3 sm:p-4 md:p-6 rounded-md"
           style={{
             background: 'rgba(255,255,255,0.02)',
             border: '1px solid rgba(232,180,184,0.15)',
             backdropFilter: 'blur(20px)',
-            opacity: inView ? 1 : 0,
-            transform: inView ? 'translateY(0)' : 'translateY(16px)',
-            transitionDelay: '200ms',
+            opacity: 1, // FORCED VISIBLE
+            transform: 'translateY(0)',
           }}
         >
           <div className="flex flex-col gap-2 w-full sm:w-auto">
@@ -1258,6 +1259,7 @@ function ProductsSection({ products, addToCart, toggleWishlist, wishlist, setSel
           </div>
           <div className="pill pill-rose self-start sm:self-end">{products.length} pieces</div>
         </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
           {products.map((p, i) => (
             <ProductCard
@@ -1268,23 +1270,17 @@ function ProductsSection({ products, addToCart, toggleWishlist, wishlist, setSel
               toggleWishlist={toggleWishlist}
               isInWishlist={wishlist.some(w => w.id === p.id)}
               setSelectedProduct={setSelectedProduct}
-              inView={inView}
+              inView={true} // FORCED VISIBLE
             />
           ))}
         </div>
-        {products.length === 0 && (
-          <div className="text-center py-12 sm:py-16 md:py-24 text-white/28 transition-opacity duration-500" style={{ opacity: 1 }}>
-            <div className="text-3xl sm:text-4xl md:text-5xl mb-3 sm:mb-4 text-[#F4C2C2]">◈</div>
-            <p className="font-[Playfair_Display] text-[0.98rem] sm:text-[1.1rem] md:text-[1.2rem] italic">No pieces match your selection</p>
-          </div>
-        )}
       </div>
     </section>
   );
 }
 
 // ============================================================
-// PRODUCT CARD - fully responsive
+// PRODUCT CARD - Fixed Visibility
 // ============================================================
 function ProductCard({ product, index, addToCart, toggleWishlist, isInWishlist, setSelectedProduct, inView }) {
   const [imgIdx, setImgIdx] = useState(0);
@@ -1297,39 +1293,23 @@ function ProductCard({ product, index, addToCart, toggleWishlist, isInWishlist, 
     const rect = cardRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left - rect.width / 2;
     const y = e.clientY - rect.top - rect.height / 2;
-    // Map mouse position to rotation (matching original useTransform ranges)
-    const rotateY = (x / 100) * 4 * -1 * -1; // [-100,100] -> [-4,4]
-    const rotateX = (y / 100) * 4 * -1;      // [-100,100] -> [4,-4]
-    setTilt({ x: rotateX, y: rotateY });
-  };
-
-  const handleMouseEnter = () => {
-    setHovered(true);
-    setImgIdx(1);
-  };
-
-  const handleMouseLeave = () => {
-    setHovered(false);
-    setImgIdx(0);
-    setTilt({ x: 0, y: 0 });
+    setTilt({ x: (y / 100) * 4 * -1, y: (x / 100) * 4 });
   };
 
   return (
     <div
       ref={cardRef}
-      className="lux-card cursor-pointer overflow-hidden transition-all duration-[600ms] ease-out"
+      className="lux-card cursor-pointer overflow-hidden transition-all duration-300"
       style={{
-        transform: `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) translateY(${inView ? 0 : 40}px)`,
+        transform: `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
         transformStyle: 'preserve-3d',
-        opacity: inView ? 1 : 0,
-        transitionDelay: `${index * 60}ms`,
+        opacity: 1, // ALWAYS VISIBLE
       }}
       onMouseMove={handleMouseMove}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseEnter={() => { setHovered(true); setImgIdx(1); }}
+      onMouseLeave={() => { setHovered(false); setImgIdx(0); setTilt({ x: 0, y: 0 }); }}
     >
-      <div className="relative overflow-hidden" style={{ height: 240 }}
-        onClick={() => setSelectedProduct(product)}>
+      <div className="relative overflow-hidden" style={{ height: 240 }} onClick={() => setSelectedProduct(product)}>
         <img
           src={product.images[imgIdx] || product.image}
           alt={product.name}
@@ -1339,59 +1319,27 @@ function ProductCard({ product, index, addToCart, toggleWishlist, isInWishlist, 
         <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,transparent 60%,rgba(7,22,45,0.7))' }} />
         <div className="absolute inset-0 flex items-center justify-center transition-opacity duration-300"
           style={{ background: 'rgba(7,22,45,0.5)', opacity: hovered ? 1 : 0 }}>
-          <span
-            className="pill pill-rose text-[0.6rem] sm:text-[0.65rem] px-4 sm:px-5 py-1.5 sm:py-2 transition-all duration-300"
-            style={{
-              transform: hovered ? 'translateY(0)' : 'translateY(12px)',
-              opacity: hovered ? 1 : 0,
-            }}
-          >
-            ✦ Quick View
-          </span>
+          <span className="pill pill-rose text-[0.6rem] px-4 py-1.5">✦ Quick View</span>
         </div>
-        <div className="absolute top-2 sm:top-3 left-2 sm:left-3 flex flex-col gap-1 sm:gap-1.5 z-10">
-          {product.bestseller && <span className="pill pill-gold text-[0.5rem] sm:text-[0.55rem]">★ Best</span>}
-          {product.discount > 0 && <span className="pill pill-rose text-[0.5rem] sm:text-[0.55rem]">−{product.discount}%</span>}
+        <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
+          {product.bestseller && <span className="pill pill-gold text-[0.5rem]">★ Best</span>}
+          {product.discount > 0 && <span className="pill pill-rose text-[0.5rem]">−{product.discount}%</span>}
         </div>
         <button
           onClick={e => { e.stopPropagation(); toggleWishlist(product); }}
-          className="absolute top-2 sm:top-3 right-2 sm:right-3 w-7 sm:w-8 md:w-9 h-7 sm:h-8 md:h-9 rounded-full cursor-pointer flex items-center justify-center z-10 transition-transform duration-200 hover:scale-115 active:scale-85"
-          style={{
-            border: '1px solid rgba(255,255,255,0.15)',
-            background: 'rgba(7,22,45,0.7)',
-            backdropFilter: 'blur(10px)',
-            color: isInWishlist ? '#F4C2C2' : 'rgba(255,255,255,0.7)'
-          }}
+          className="absolute top-3 right-3 w-8 h-8 rounded-full cursor-pointer flex items-center justify-center z-10"
+          style={{ border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(7,22,45,0.7)', color: isInWishlist ? '#F4C2C2' : 'rgba(255,255,255,0.7)' }}
         >
           <HeartIcon filled={isInWishlist} size={11} />
         </button>
-        {product.stock <= 7 && (
-          <div className="absolute bottom-0 left-0 right-0 px-2 sm:px-3 py-1 sm:py-1.5 md:py-2 text-[0.5rem] sm:text-[0.55rem] md:text-[0.6rem] tracking-[0.12em] sm:tracking-[0.15em] text-[#F4C2C2] text-center font-semibold uppercase z-10"
-            style={{ background: 'rgba(232,180,184,0.15)', backdropFilter: 'blur(10px)' }}>
-            Only {product.stock} left
-          </div>
-        )}
       </div>
-      <div className="p-3 sm:p-4 md:p-5">
-        <div className="text-[0.48rem] sm:text-[0.52rem] md:text-[0.55rem] tracking-[0.2em] sm:tracking-[0.24em] text-[#F4C2C2] uppercase font-semibold mb-1.5 sm:mb-2 truncate">{product.category}</div>
-        <div className="font-[Playfair_Display] text-[0.92rem] sm:text-[1rem] md:text-[1.1rem] font-medium mb-1.5 sm:mb-2 leading-tight text-white line-clamp-2">{product.name}</div>
-        <div className="flex items-center gap-0.5 mb-2 sm:mb-3">
-          {[...Array(5)].map((_, i) => (
-            <svg key={i} width="9" height="9" viewBox="0 0 24 24" fill={i < Math.floor(product.rating) ? '#D4A857' : 'rgba(212,168,87,0.2)'}>
-              <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
-            </svg>
-          ))}
-          <span className="text-[0.58rem] sm:text-[0.62rem] md:text-[0.65rem] text-white/30 ml-1">({product.reviews})</span>
+      <div className="p-4">
+        <div className="text-[0.52rem] tracking-[0.2em] text-[#F4C2C2] uppercase font-semibold mb-2">{product.category}</div>
+        <div className="font-[Playfair_Display] text-[1rem] font-medium mb-2 text-white line-clamp-2">{product.name}</div>
+        <div className="flex items-center gap-1.5 mb-3">
+          <span className="font-[Playfair_Display] g-gold text-[1.35rem] font-semibold">${product.price.toLocaleString()}</span>
         </div>
-        <div className="flex items-baseline gap-1.5 sm:gap-2 mb-3 sm:mb-4 flex-wrap">
-          <span className="font-[Playfair_Display] g-gold text-[1.2rem] sm:text-[1.35rem] md:text-[1.5rem] font-semibold">${product.price.toLocaleString()}</span>
-          {product.originalPrice && <span className="text-[0.68rem] sm:text-[0.72rem] md:text-[0.8rem] text-white/30 line-through">${product.originalPrice.toLocaleString()}</span>}
-        </div>
-        <button
-          className="btn-primary w-full transition-transform duration-200 hover:scale-[1.02] active:scale-[0.97]"
-          style={{ padding: '10px', fontSize: '0.62rem' }}
-          onClick={e => { e.stopPropagation(); addToCart(product); }}
-        >
+        <button className="btn-primary w-full" style={{ padding: '10px', fontSize: '0.62rem' }} onClick={e => { e.stopPropagation(); addToCart(product); }}>
           <CartIcon size={10} /> Add to Cart
         </button>
       </div>
@@ -1400,40 +1348,21 @@ function ProductCard({ product, index, addToCart, toggleWishlist, isInWishlist, 
 }
 
 // ============================================================
-// BEST SELLERS - Static grid (no auto-slide, no dots)
+// BEST SELLERS - Static (No Slide, No Dots, No Blank)
 // ============================================================
 function BestSellersSection({ products, addToCart, toggleWishlist, wishlist, setSelectedProduct }) {
-  const [ref, inView] = useInViewNative({ margin: '-100px' });
-
-  // Show top 4 bestsellers statically
+  const [ref] = useInViewNative({ margin: '0px' });
   const displayProducts = products.slice(0, 4);
 
   return (
     <section ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full" style={{ background: 'rgba(11,30,61,0.3)' }}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
-        <div className="mb-8 sm:mb-10 md:mb-14">
-          <SectionHeader
-            eyebrow="Most Coveted"
-            title="Bestselling"
-            highlight="Signatures"
-            sub=""
-            inView={inView}
-            noCenter
-          />
+        <div className="mb-8">
+          <SectionHeader eyebrow="Most Coveted" title="Bestselling" highlight="Signatures" sub="" inView={true} noCenter />
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {displayProducts.map((p, i) => (
-            <ProductCard
-              key={p.id}
-              product={p}
-              index={i}
-              addToCart={addToCart}
-              toggleWishlist={toggleWishlist}
-              isInWishlist={wishlist.some(w => w.id === p.id)}
-              setSelectedProduct={setSelectedProduct}
-              inView={inView}
-            />
+            <ProductCard key={p.id} product={p} index={i} addToCart={addToCart} toggleWishlist={toggleWishlist} isInWishlist={wishlist.some(w => w.id === p.id)} setSelectedProduct={setSelectedProduct} inView={true} />
           ))}
         </div>
       </div>
@@ -1442,39 +1371,31 @@ function BestSellersSection({ products, addToCart, toggleWishlist, wishlist, set
 }
 
 // ============================================================
-// TESTIMONIALS - responsive
+// TESTIMONIALS - Static Visibility
 // ============================================================
 function TestimonialsSection({ testimonials }) {
-  const [ref, inView] = useInViewNative({ margin: '-100px' });
+  const [ref] = useInViewNative({ margin: '0px' });
   return (
     <section ref={ref} className="py-12 sm:py-16 md:py-24 lg:py-32 relative z-[2] w-full">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12">
-        <SectionHeader eyebrow="Client Voices" title="What Our" highlight="Clients Say" sub="Trusted by luxury connoisseurs worldwide" inView={inView} />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
+        <SectionHeader eyebrow="Client Voices" title="What Our" highlight="Clients Say" sub="Trusted by luxury connoisseurs worldwide" inView={true} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {testimonials.map((t, i) => (
             <div
               key={t.id}
-              className="lux-card p-5 sm:p-6 md:p-7 lg:p-8 transition-all duration-[700ms] ease-out hover:-translate-y-2"
+              className="lux-card p-6"
               style={{
-                opacity: inView ? 1 : 0,
-                transform: inView ? 'translateY(0)' : 'translateY(32px)',
-                transitionDelay: `${i * 100}ms`,
+                opacity: 1, // ALWAYS VISIBLE
+                transform: 'none',
               }}
             >
-              <div className="font-[Playfair_Display] italic text-[3rem] sm:text-[3.5rem] leading-[0.6] mb-3 sm:mb-4" style={{ color: 'rgba(232,180,184,0.25)' }}>"</div>
-              <div className="flex gap-0.5 mb-3">
-                {[...Array(t.rating)].map((_, j) => (
-                  <svg key={j} width="10" height="10" viewBox="0 0 24 24" fill="#D4A857">
-                    <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
-                  </svg>
-                ))}
-              </div>
-              <p className="font-[Cormorant_Garamond] leading-[1.7] sm:leading-[1.8] text-[#E8E8ED] mb-4 sm:mb-5 italic text-[0.92rem] sm:text-[0.98rem] md:text-[1.05rem]">"{t.text}"</p>
-              <div className="flex items-center gap-3 pt-3 sm:pt-4" style={{ borderTop: '1px solid rgba(232,180,184,0.15)' }}>
-                <img src={t.image} alt={t.name} className="w-9 sm:w-10 md:w-11 h-9 sm:h-10 md:h-11 rounded-full object-cover flex-shrink-0" style={{ border: '2px solid #E8B4B8' }} />
-                <div className="min-w-0">
-                  <div className="font-[Playfair_Display] text-[0.85rem] sm:text-[0.88rem] md:text-[0.95rem] font-medium text-white truncate">{t.name}</div>
-                  <div className="text-[0.52rem] sm:text-[0.55rem] md:text-[0.6rem] text-[#F4C2C2] tracking-[0.16em] sm:tracking-[0.18em] uppercase font-semibold truncate">{t.role}</div>
+              <div className="font-[Playfair_Display] italic text-[3rem] leading-[0.6] mb-4" style={{ color: 'rgba(232,180,184,0.25)' }}>"</div>
+              <p className="font-[Cormorant_Garamond] text-[#E8E8ED] mb-5 italic text-[1rem]">"{t.text}"</p>
+              <div className="flex items-center gap-3 pt-4" style={{ borderTop: '1px solid rgba(232,180,184,0.15)' }}>
+                <img src={t.image} alt={t.name} className="w-10 h-10 rounded-full object-cover" style={{ border: '2px solid #E8B4B8' }} />
+                <div>
+                  <div className="font-[Playfair_Display] text-[0.88rem] font-medium text-white">{t.name}</div>
+                  <div className="text-[0.55rem] text-[#F4C2C2] tracking-[0.18em] uppercase font-semibold">{t.role}</div>
                 </div>
               </div>
             </div>
