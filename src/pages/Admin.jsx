@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, createContext, useContext, useRef } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import {  Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { format, formatDistanceToNow } from 'date-fns';
 import { useDropzone } from 'react-dropzone';
