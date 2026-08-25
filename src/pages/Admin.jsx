@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, createContext, useContext, useRef } from 'react';
-import {  Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { format, formatDistanceToNow } from 'date-fns';
 import { useDropzone } from 'react-dropzone';
@@ -34,7 +34,7 @@ API.interceptors.response.use(
     if (err.response?.status === 401) {
       localStorage.removeItem('adminToken');
       localStorage.removeItem('adminData');
-      window.location.href = '/login';
+      window.location.href = '/admin/login'; // ✅ Corrected path
     }
     return Promise.reject(err);
   }
@@ -68,8 +68,19 @@ const api = {
 // ═══════════════════════════════════════════════════════════════════
 
 const fmt = {
-  currency: (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n || 0),
-  number: (n) => { if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M'; if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K'; return n?.toString() || '0'; },
+  // ✅ Updated to Nigerian Naira (₦)
+  currency: (n) => 
+    new Intl.NumberFormat('en-NG', { 
+      style: 'currency', 
+      currency: 'NGN',
+      minimumFractionDigits: 2 
+    }).format(n || 0),
+
+  number: (n) => { 
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M'; 
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K'; 
+    return n?.toString() || '0'; 
+  },
   date: (d) => d ? format(new Date(d), 'MMM dd, yyyy') : 'N/A',
   dateTime: (d) => d ? format(new Date(d), 'MMM dd, yyyy HH:mm') : 'N/A',
   timeAgo: (d) => d ? formatDistanceToNow(new Date(d), { addSuffix: true }) : 'N/A',
@@ -299,7 +310,7 @@ function ToggleSwitch({ active, onClick }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  LOGIN PAGE
+//  FIXED SLEEK TAILWIND LOGIN PAGE
 // ═══════════════════════════════════════════════════════════════════
 
 function LoginPage() {
@@ -313,43 +324,139 @@ function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError(''); setLoading(true);
-    try { await login(email, password); nav('/'); }
-    catch (err) { setError(err.response?.data?.message || 'Login failed'); }
-    finally { setLoading(false); }
+    setError('');
+    setLoading(true);
+
+    try { 
+      await login(email.trim(), password); 
+      nav('/admin', { replace: true });
+    }
+    catch (err) {
+      console.error('Login error:', err);
+      setError(
+        err.response?.data?.message || 
+        'Invalid admin credentials. Please verify your email and password.'
+      );
+    }
+    finally { 
+      setLoading(false); 
+    }
   };
 
   return (
-    <div style={S.loginPage}>
-      <div style={S.loginCard} className="animate-scaleIn">
-        <div style={{ textAlign: 'center', marginBottom: 36 }}>
-          <div style={S.loginLogo}><IoBagHandle /></div>
-          <h1 style={{ fontSize: 26, fontWeight: 800 }}>StoreHub Admin</h1>
-          <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: 14 }}>Sign in to manage your store</p>
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#020617] p-4 relative overflow-hidden font-sans select-none">
+      
+      {/* Background Radial Ambient Glow */}
+      <div className="absolute w-[450px] h-[450px] bg-indigo-500/15 rounded-full blur-[120px] pointer-events-none top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+
+      {/* Main Glass Card */}
+      <div className="relative z-10 w-full max-w-md bg-slate-900/90 backdrop-blur-xl border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/80 animate-scaleIn">
+        
+        {/* Back to storefront link */}
+        <button 
+          type="button" 
+          onClick={() => nav('/')} 
+          className="group inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white bg-transparent border-none cursor-pointer transition-colors duration-200 mb-6"
+        >
+          <IoChevronBack className="transition-transform group-hover:-translate-x-0.5" size={14} /> 
+          <span>Return to Store</span>
+        </button>
+
+        {/* Header & Branding */}
+        <div className="text-center mb-6">
+          <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+            <IoLockClosed size={22} />
+          </div>
+          <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold tracking-widest text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 uppercase mb-2">
+            Admin Security Portal
+          </span>
+          <h1 className="text-2xl font-extrabold text-white tracking-tight mb-1">
+            Portal Access
+          </h1>
+          <p className="text-xs text-slate-400">
+            Provide credentials linked to your server instance
+          </p>
         </div>
-        {error && <div style={S.loginError}>{error}</div>}
-        <form onSubmit={handleSubmit}>
-          <div style={S.formGroup}>
-            <label style={S.label}>Email</label>
-            <div style={{ position: 'relative' }}>
-              <IoMail style={S.inputIcon} />
-              <input style={{ ...S.input, paddingLeft: 42 }} type="email" placeholder="admin@store.com" value={email} onChange={e => setEmail(e.target.value)} required />
+
+        {/* Error Alert Box */}
+        {error && (
+          <div className="flex items-start gap-2.5 bg-red-500/10 border border-red-500/20 rounded-xl p-3.5 text-red-400 text-xs font-medium mb-5 animate-fadeIn">
+            <IoAlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+            <span className="leading-relaxed">{error}</span>
+          </div>
+        )}
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          
+          {/* Email Field */}
+          <div className="flex flex-col gap-1.5 text-left">
+            <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+              Admin Email
+            </label>
+            <div className="relative w-full flex items-center">
+              <IoMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-lg pointer-events-none z-10" />
+              <input 
+                type="email" 
+                placeholder="admin@victory.com" 
+                value={email} 
+                onChange={e => setEmail(e.target.value)} 
+                className="w-full !h-12 !pl-11 !pr-4 bg-slate-950/80 border border-slate-700/60 rounded-xl text-white text-sm placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all duration-200"
+                required 
+                autoComplete="email"
+              />
             </div>
           </div>
-          <div style={S.formGroup}>
-            <label style={S.label}>Password</label>
-            <div style={{ position: 'relative' }}>
-              <IoLockClosed style={S.inputIcon} />
-              <input style={{ ...S.input, paddingLeft: 42, paddingRight: 42 }} type={show ? 'text' : 'password'} placeholder="Enter password" value={password} onChange={e => setPassword(e.target.value)} required />
-              <button type="button" onClick={() => setShow(!show)} style={{ ...S.inputIcon, left: 'auto', right: 14, cursor: 'pointer', background: 'none', border: 'none' }}>
-                {show ? <IoEyeOff /> : <IoEye />}
+
+          {/* Password Field */}
+          <div className="flex flex-col gap-1.5 text-left">
+            <label className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+              Secure Password
+            </label>
+            <div className="relative w-full flex items-center">
+              <IoLockClosed className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-lg pointer-events-none z-10" />
+              <input 
+                type={show ? 'text' : 'password'} 
+                placeholder="••••••••••••" 
+                value={password} 
+                onChange={e => setPassword(e.target.value)} 
+                className="w-full !h-12 !pl-11 !pr-11 bg-slate-950/80 border border-slate-700/60 rounded-xl text-white text-sm placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all duration-200"
+                required 
+                autoComplete="current-password"
+              />
+              <button 
+                type="button" 
+                onClick={() => setShow(!show)} 
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 cursor-pointer bg-transparent border-none p-1 flex items-center justify-center transition-colors duration-200 z-10"
+                aria-label="Toggle password visibility"
+              >
+                {show ? <IoEyeOff size={18} /> : <IoEye size={18} />}
               </button>
             </div>
           </div>
-          <button type="submit" disabled={loading} style={{ ...S.btnPrimary, width: '100%', padding: 13, fontSize: 15, marginTop: 8, opacity: loading ? 0.7 : 1 }}>
-            {loading ? 'Signing in...' : 'Sign In'}
+
+          {/* Submit Button */}
+          <button 
+            type="submit" 
+            disabled={loading} 
+            className="w-full !h-12 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 mt-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {loading ? (
+              <span className="flex items-center gap-2">
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                Validating...
+              </span>
+            ) : (
+              'Access Dashboard'
+            )}
           </button>
         </form>
+
+        {/* Footer Note */}
+        <div className="text-center text-[11px] text-slate-500 tracking-wider mt-6">
+          🔒 SSL Encrypted Session
+        </div>
+
       </div>
     </div>
   );
@@ -360,15 +467,15 @@ function LoginPage() {
 // ═══════════════════════════════════════════════════════════════════
 
 const NAV = [
-  { section: 'Main', items: [{ path: '/', label: 'Dashboard', icon: <IoGrid /> }] },
+  { section: 'Main', items: [{ path: '/admin', label: 'Dashboard', icon: <IoGrid /> }] }, // ✅ Absolute paths prefixed with /admin
   { section: 'Store', items: [
-    { path: '/products', label: 'Products', icon: <IoBag /> },
-    { path: '/categories', label: 'Categories', icon: <IoLayers /> },
-    { path: '/orders', label: 'Orders', icon: <IoCart /> },
+    { path: '/admin/products', label: 'Products', icon: <IoBag /> },
+    { path: '/admin/categories', label: 'Categories', icon: <IoLayers /> },
+    { path: '/admin/orders', label: 'Orders', icon: <IoCart /> },
   ]},
   { section: 'People', items: [
-    { path: '/users', label: 'Customers', icon: <IoPeople /> },
-    { path: '/settings', label: 'Settings', icon: <IoSettings /> },
+    { path: '/admin/users', label: 'Customers', icon: <IoPeople /> },
+    { path: '/admin/settings', label: 'Settings', icon: <IoSettings /> },
   ]},
 ];
 
@@ -415,6 +522,8 @@ function Topbar({ collapsed, onMobileMenu }) {
   const { theme, toggleTheme } = useTheme();
   const [drop, setDrop] = useState(false);
   const ref = useRef();
+  const nav = useNavigate();
+
   useEffect(() => { const h = e => { if (ref.current && !ref.current.contains(e.target)) setDrop(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, []);
 
   return (
@@ -424,6 +533,14 @@ function Topbar({ collapsed, onMobileMenu }) {
         <h2 style={{ fontSize: 17, fontWeight: 700 }}>Welcome back, {admin?.name?.split(' ')[0]} 👋</h2>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        {/* View Public Storefront Button */}
+        <button 
+          onClick={() => nav('/')} 
+          style={{ ...S.btnOutline, padding: '6px 12px', fontSize: 12, marginRight: 8 }}
+        >
+          View Store
+        </button>
+
         <button style={S.topbarBtn} onClick={toggleTheme}>{theme === 'light' ? <IoMoon /> : <IoSunny />}</button>
         <button style={S.topbarBtn}><IoNotifications /><span style={S.notifDot} /></button>
         <div ref={ref} style={{ position: 'relative' }}>
@@ -433,7 +550,7 @@ function Topbar({ collapsed, onMobileMenu }) {
           </div>
           {drop && (
             <div style={S.dropdown} className="animate-fadeInDown">
-              <NavLink to="/settings" style={S.dropdownItem} onClick={() => setDrop(false)}><IoPersonCircle /> Profile</NavLink>
+              <NavLink to="/admin/settings" style={S.dropdownItem} onClick={() => setDrop(false)}><IoPersonCircle /> Profile</NavLink>
               <div style={{ height: 1, background: 'var(--border-color)', margin: '4px 0' }} />
               <button style={{ ...S.dropdownItem, color: 'var(--danger)' }} onClick={logout}><IoLogOut /> Logout</button>
             </div>
@@ -465,7 +582,7 @@ function DashboardLayout({ children }) {
 function ProtectedRoute({ children }) {
   const { admin, loading } = useAuth();
   if (loading) return <Loader full />;
-  if (!admin) return <Navigate to="/login" replace />;
+  if (!admin) return <Navigate to="/admin/login" replace />; // ✅ Corrected path
   return children;
 }
 
@@ -580,7 +697,7 @@ function StatsCard({ title, value, icon, color }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  PRODUCTS PAGE
+//  FIXED PRODUCTS PAGE (With Dynamic Category Dropdown Fetch)
 // ═══════════════════════════════════════════════════════════════════
 
 function ProductsPage() {
@@ -598,78 +715,199 @@ function ProductsPage() {
   const toast = useToast();
   const dSearch = useDebounce(search);
 
+  // Helper function to safely extract array regardless of backend structure
+  const parseCategoryArray = (resData) => {
+    if (Array.isArray(resData)) return resData;
+    if (Array.isArray(resData?.data)) return resData.data;
+    if (Array.isArray(resData?.categories)) return resData.categories;
+    if (Array.isArray(resData?.data?.categories)) return resData.data.categories;
+    return [];
+  };
+
+  // Helper function to fetch all categories
+  const fetchCategories = useCallback(async () => {
+    try {
+      const { data } = await api.getCategories();
+      const list = parseCategoryArray(data);
+      setCategories(list);
+    } catch (err) {
+      console.error('Failed to load categories:', err);
+    }
+  }, []);
+
+  // Fetch Products
   const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
       const { data } = await api.getProducts({ page, limit: 20, search: dSearch, ...filters });
-      setProducts(data.data); setPag(data.pagination);
-    } catch { toast.error('Failed to load products'); }
-    finally { setLoading(false); }
-  }, [page, dSearch, filters]);
+      
+      const list = Array.isArray(data) ? data :
+                   Array.isArray(data?.data) ? data.data :
+                   Array.isArray(data?.products) ? data.products :
+                   Array.isArray(data?.data?.products) ? data.data.products : [];
 
-  useEffect(() => { fetchProducts(); }, [fetchProducts]);
-  useEffect(() => { api.getCategories().then(({ data }) => setCategories(data.data)).catch(() => {}); }, []);
+      setProducts(list); 
+      if (data?.pagination) setPag(data.pagination);
+    } catch { 
+      toast.error('Failed to load products'); 
+      setProducts([]);
+    }
+    finally { setLoading(false); }
+  }, [page, dSearch, filters, toast]);
+
+  // Load products & categories on page mount
+  useEffect(() => {
+    fetchProducts();
+    fetchCategories();
+  }, [fetchProducts, fetchCategories]);
+
+  // Open Add/Edit Modal and refresh categories dynamically
+  const handleOpenModal = (productToEdit = null) => {
+    fetchCategories(); // Refreshes categories so newly added categories appear instantly
+    setEditing(productToEdit);
+    setModal(true);
+  };
 
   const handleSubmit = async (formData) => {
     try {
       setFormLoading(true);
-      if (editing) { await api.updateProduct(editing._id, formData); toast.success('Product updated!'); }
-      else { await api.createProduct(formData); toast.success('Product created!'); }
-      setModal(false); setEditing(null); fetchProducts();
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+      if (editing) { 
+        await api.updateProduct(editing._id, formData); 
+        toast.success('Product updated!'); 
+      } else { 
+        await api.createProduct(formData); 
+        toast.success('Product created!'); 
+      }
+      setModal(false); 
+      setEditing(null); 
+      fetchProducts();
+    } catch (err) { 
+      toast.error(err.response?.data?.message || 'Failed to save product'); 
+    }
     finally { setFormLoading(false); }
   };
 
   const handleDelete = async () => {
-    try { await api.deleteProduct(delConfirm.item._id); toast.success('Deleted!'); setDelConfirm({ open: false, item: null }); fetchProducts(); }
-    catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+    try { 
+      await api.deleteProduct(delConfirm.item._id); 
+      toast.success('Deleted!'); 
+      setDelConfirm({ open: false, item: null }); 
+      fetchProducts(); 
+    }
+    catch (err) { toast.error(err.response?.data?.message || 'Failed to delete product'); }
   };
+
+  const safeProducts = Array.isArray(products) ? products : [];
+  const safeCategories = Array.isArray(categories) ? categories : [];
 
   return (
     <div className="animate-fadeIn">
+      {/* Header */}
       <div style={S.pageHeader}>
-        <div><h1 style={S.pageTitle}>Products</h1><p style={S.pageSub}>{pag.totalItems || 0} products</p></div>
-        <button style={S.btnPrimary} onClick={() => { setEditing(null); setModal(true); }}><IoAdd /> Add Product</button>
+        <div>
+          <h1 style={S.pageTitle}>Products</h1>
+          <p style={S.pageSub}>{pag.totalItems || safeProducts.length} products</p>
+        </div>
+        <button style={S.btnPrimary} onClick={() => handleOpenModal(null)}>
+          <IoAdd /> Add Product
+        </button>
       </div>
+
+      {/* Filters */}
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
         <SearchBar value={search} onChange={setSearch} placeholder="Search products..." />
-        <select style={S.filterSelect} value={filters.category} onChange={e => setFilters(f => ({ ...f, category: e.target.value }))}>
+        
+        <select 
+          style={S.filterSelect} 
+          value={filters.category} 
+          onChange={e => setFilters(f => ({ ...f, category: e.target.value }))}
+        >
           <option value="">All Categories</option>
-          {categories.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+          {safeCategories.map(c => (
+            <option key={c._id} value={c._id}>{c.name}</option>
+          ))}
         </select>
-        <select style={S.filterSelect} value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}>
+
+        <select 
+          style={S.filterSelect} 
+          value={filters.status} 
+          onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}
+        >
           <option value="">All Status</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
         </select>
       </div>
-      {loading ? <Loader /> : products.length === 0 ? (
-        <EmptyState icon={<IoBag />} title="No products found" desc="Start adding products" action={<button style={S.btnPrimary} onClick={() => { setEditing(null); setModal(true); }}><IoAdd /> Add Product</button>} />
+
+      {/* Table / Empty State */}
+      {loading ? (
+        <Loader />
+      ) : safeProducts.length === 0 ? (
+        <EmptyState 
+          icon={<IoBag />} 
+          title="No products found" 
+          desc="Start adding products" 
+          action={
+            <button style={S.btnPrimary} onClick={() => handleOpenModal(null)}>
+              <IoAdd /> Add Product
+            </button>
+          } 
+        />
       ) : (
         <>
           <div style={S.tableWrapper}>
             <table style={S.table}>
-              <thead><tr>{['Product','Price','Stock','Category','Active','Featured','Actions'].map(h => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
+              <thead>
+                <tr>
+                  {['Product','Price','Stock','Category','Active','Featured','Actions'].map(h => (
+                    <th key={h} style={S.th}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
               <tbody>
-                {products.map(p => (
-                  <tr key={p._id} style={S.tr}>
-                    <td style={S.td}><div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <img src={p.images?.[0]?.url || ''} alt="" style={{ width: 46, height: 46, borderRadius: 8, objectFit: 'cover', background: 'var(--bg-tertiary)' }} />
-                      <div><div style={{ fontWeight: 600, fontSize: 13 }}>{fmt.truncate(p.name, 30)}</div>{p.sku && <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>SKU: {p.sku}</div>}</div>
-                    </div></td>
-                    <td style={S.td}><span style={{ fontWeight: 700 }}>{fmt.currency(p.price)}</span>{p.comparePrice ? <span style={{ textDecoration: 'line-through', color: 'var(--text-tertiary)', fontSize: 12, marginLeft: 6 }}>{fmt.currency(p.comparePrice)}</span> : null}</td>
-                    <td style={S.td}><Badge text={`${p.stock} units`} color={p.stock > 10 ? '#10b981' : p.stock > 0 ? '#f59e0b' : '#ef4444'} /></td>
-                    <td style={S.td}>{p.category?.name || 'N/A'}</td>
-                    <td style={S.td}><ToggleSwitch active={p.isActive} onClick={() => api.toggleProductStatus(p._id).then(fetchProducts).catch(() => toast.error('Failed'))} /></td>
+                {safeProducts.map(p => (
+                  <tr key={p._id || Math.random()} style={S.tr}>
                     <td style={S.td}>
-                      <button style={{ ...S.iconBtn, color: p.isFeatured ? '#f59e0b' : 'var(--text-tertiary)' }} onClick={() => api.toggleProductFeatured(p._id).then(fetchProducts).catch(() => toast.error('Failed'))}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <img 
+                          src={p.images?.[0]?.url || p.images?.[0] || ''} 
+                          alt="" 
+                          style={{ width: 46, height: 46, borderRadius: 8, objectFit: 'cover', background: 'var(--bg-tertiary)' }} 
+                          referrerPolicy="no-referrer" 
+                        />
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: 13 }}>{fmt.truncate(p.name, 30)}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td style={S.td}>
+                      <span style={{ fontWeight: 700 }}>{fmt.currency(p.price)}</span>
+                    </td>
+                    <td style={S.td}>
+                      <Badge text={`${p.stock} units`} color={p.stock > 10 ? '#10b981' : p.stock > 0 ? '#f59e0b' : '#ef4444'} />
+                    </td>
+                    <td style={S.td}>{p.category?.name || 'Uncategorized'}</td>
+                    <td style={S.td}>
+                      <ToggleSwitch active={p.isActive} onClick={() => api.toggleProductStatus(p._id).then(fetchProducts).catch(() => toast.error('Failed'))} />
+                    </td>
+                    <td style={S.td}>
+                      <button 
+                        style={{ ...S.iconBtn, color: p.isFeatured ? '#f59e0b' : 'var(--text-tertiary)' }} 
+                        onClick={() => api.toggleProductFeatured(p._id).then(fetchProducts).catch(() => toast.error('Failed'))}
+                      >
                         {p.isFeatured ? <IoStar /> : <IoStarOutline />}
                       </button>
                     </td>
-                    <td style={S.td}><div style={{ display: 'flex', gap: 6 }}>
-                      <button style={S.iconBtn} onClick={() => { setEditing(p); setModal(true); }}><IoCreate /></button>
-                      <button style={{ ...S.iconBtn, color: 'var(--danger)' }} onClick={() => setDelConfirm({ open: true, item: p })}><IoTrash /></button>
-                    </div></td>
+                    <td style={S.td}>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button style={S.iconBtn} onClick={() => handleOpenModal(p)}>
+                          <IoCreate />
+                        </button>
+                        <button style={{ ...S.iconBtn, color: 'var(--danger)' }} onClick={() => setDelConfirm({ open: true, item: p })}>
+                          <IoTrash />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -678,98 +916,355 @@ function ProductsPage() {
           <Pagination current={pag.currentPage} total={pag.totalPages} totalItems={pag.totalItems} onChange={setPage} />
         </>
       )}
-      <Modal open={modal} onClose={() => { setModal(false); setEditing(null); }} title={editing ? 'Edit Product' : 'Add New Product'} large>
-        <ProductForm product={editing} categories={categories} onSubmit={handleSubmit} loading={formLoading} />
+
+      {/* Product Form Modal (Properly Passing Categories Array) */}
+      <Modal 
+        open={modal} 
+        onClose={() => { setModal(false); setEditing(null); }} 
+        title={editing ? 'Edit Product' : 'Add New Product'} 
+        large
+      >
+        <ProductForm 
+          product={editing} 
+          categories={safeCategories} 
+          onSubmit={handleSubmit} 
+          loading={formLoading} 
+        />
       </Modal>
-      <ConfirmDialog open={delConfirm.open} onClose={() => setDelConfirm({ open: false, item: null })} onConfirm={handleDelete} title="Delete Product" message={`Delete "${delConfirm.item?.name}"? This cannot be undone.`} />
+
+      <ConfirmDialog 
+        open={delConfirm.open} 
+        onClose={() => setDelConfirm({ open: false, item: null })} 
+        onConfirm={handleDelete} 
+        title="Delete Product" 
+        message={`Delete "${delConfirm.item?.name}"? This cannot be undone.`} 
+      />
     </div>
   );
 }
 
+// ═══════════════════════════════════════════════════════════════════
+//  PRODUCT FORM (Cleaned: 1 Price + Working Category Dropdown)
+// ═══════════════════════════════════════════════════════════════════
+
 function ProductForm({ product, categories, onSubmit, loading }) {
-  const [form, setForm] = useState({ name: '', description: '', price: '', comparePrice: '', category: '', stock: '', sku: '', brand: '', tags: '', isFeatured: false });
+  const [form, setForm] = useState({
+    name: '',
+    description: '',
+    price: '',
+    category: '',
+    stock: '',
+    brand: '',
+    tags: '',
+    isFeatured: false
+  });
   const [images, setImages] = useState([]);
   const [existing, setExisting] = useState([]);
   const [removed, setRemoved] = useState([]);
 
+  // Safely convert categories prop to array for the dropdown
+  const safeCategories = Array.isArray(categories) ? categories : [];
+
   useEffect(() => {
     if (product) {
-      setForm({ name: product.name || '', description: product.description || '', price: product.price || '', comparePrice: product.comparePrice || '', category: product.category?._id || product.category || '', stock: product.stock || '', sku: product.sku || '', brand: product.brand || '', tags: product.tags?.join(', ') || '', isFeatured: product.isFeatured || false });
+      setForm({
+        name: product.name || '',
+        description: product.description || '',
+        price: product.price || '',
+        category: product.category?._id || product.category || '',
+        stock: product.stock ?? '',
+        brand: product.brand || '',
+        tags: Array.isArray(product.tags) ? product.tags.join(', ') : (product.tags || ''),
+        isFeatured: product.isFeatured || false
+      });
       setExisting(product.images || []);
-    } else { setForm({ name: '', description: '', price: '', comparePrice: '', category: '', stock: '', sku: '', brand: '', tags: '', isFeatured: false }); setExisting([]); }
-    setImages([]); setRemoved([]);
+    } else {
+      setForm({
+        name: '',
+        description: '',
+        price: '',
+        category: '',
+        stock: '',
+        brand: '',
+        tags: '',
+        isFeatured: false
+      });
+      setExisting([]);
+    }
+    setImages([]);
+    setRemoved([]);
   }, [product]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop: files => setImages(prev => [...prev, ...files]),
+    onDrop: (files) => setImages((prev) => [...prev, ...files]),
     accept: { 'image/*': ['.jpeg', '.jpg', '.png', '.webp'] },
-    maxFiles: 5, maxSize: 5 * 1024 * 1024
+    maxFiles: 5,
+    maxSize: 5 * 1024 * 1024
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const fd = new FormData();
-    Object.keys(form).forEach(k => { if (form[k] !== '' && form[k] != null) fd.append(k, form[k]); });
-    images.forEach(f => fd.append('images', f));
+
+    fd.append('name', form.name);
+    fd.append('description', form.description);
+    fd.append('price', form.price);
+    fd.append('category', form.category);
+    fd.append('stock', form.stock);
+    if (form.brand) fd.append('brand', form.brand);
+    if (form.tags) fd.append('tags', form.tags);
+    fd.append('isFeatured', form.isFeatured);
+
+    images.forEach((f) => fd.append('images', f));
     if (removed.length) fd.append('removeImages', JSON.stringify(removed));
+
     onSubmit(fd);
   };
 
-  const ch = (e) => { const { name, value, type, checked } = e.target; setForm(f => ({ ...f, [name]: type === 'checkbox' ? checked : value })); };
+  const ch = (e) => {
+    const { name, value, type, checked } = e.target;
+    setForm((f) => ({ ...f, [name]: type === 'checkbox' ? checked : value }));
+  };
 
   return (
     <form onSubmit={handleSubmit}>
-      <div style={S.formGroup}><label style={S.label}>Name <span style={{ color: 'var(--danger)' }}>*</span></label><input style={S.input} name="name" value={form.name} onChange={ch} required placeholder="Product name" /></div>
-      <div style={S.formGroup}><label style={S.label}>Description <span style={{ color: 'var(--danger)' }}>*</span></label><textarea style={{ ...S.input, minHeight: 90, resize: 'vertical' }} name="description" value={form.description} onChange={ch} required placeholder="Describe your product..." /></div>
-      <div style={S.formRow}>
-        <div style={S.formGroup}><label style={S.label}>Price *</label><input style={S.input} type="number" name="price" value={form.price} onChange={ch} required min="0" step="0.01" placeholder="0.00" /></div>
-        <div style={S.formGroup}><label style={S.label}>Compare Price</label><input style={S.input} type="number" name="comparePrice" value={form.comparePrice} onChange={ch} min="0" step="0.01" placeholder="0.00" /></div>
+      {/* Product Name */}
+      <div style={S.formGroup}>
+        <label style={S.label}>
+          Name <span style={{ color: 'var(--danger)' }}>*</span>
+        </label>
+        <input
+          style={S.input}
+          name="name"
+          value={form.name}
+          onChange={ch}
+          required
+          placeholder="Product name"
+        />
       </div>
-      <div style={S.formRow}>
-        <div style={S.formGroup}><label style={S.label}>Category *</label><select style={S.input} name="category" value={form.category} onChange={ch} required><option value="">Select</option>{categories?.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select></div>
-        <div style={S.formGroup}><label style={S.label}>Stock *</label><input style={S.input} type="number" name="stock" value={form.stock} onChange={ch} min="0" placeholder="0" /></div>
+
+      {/* Description */}
+      <div style={S.formGroup}>
+        <label style={S.label}>
+          Description <span style={{ color: 'var(--danger)' }}>*</span>
+        </label>
+        <textarea
+          style={{ ...S.input, minHeight: 90, resize: 'vertical' }}
+          name="description"
+          value={form.description}
+          onChange={ch}
+          required
+          placeholder="Describe your product..."
+        />
       </div>
+
+      {/* Price + Stock (side by side) */}
       <div style={S.formRow}>
-        <div style={S.formGroup}><label style={S.label}>SKU</label><input style={S.input} name="sku" value={form.sku} onChange={ch} placeholder="ABC-123" /></div>
-        <div style={S.formGroup}><label style={S.label}>Brand</label><input style={S.input} name="brand" value={form.brand} onChange={ch} placeholder="Brand" /></div>
+        <div style={S.formGroup}>
+          <label style={S.label}>
+            Price (₦) <span style={{ color: 'var(--danger)' }}>*</span>
+          </label>
+          <input
+            style={S.input}
+            type="number"
+            name="price"
+            value={form.price}
+            onChange={ch}
+            required
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+          />
+        </div>
+        <div style={S.formGroup}>
+          <label style={S.label}>
+            Stock <span style={{ color: 'var(--danger)' }}>*</span>
+          </label>
+          <input
+            style={S.input}
+            type="number"
+            name="stock"
+            value={form.stock}
+            onChange={ch}
+            required
+            min="0"
+            placeholder="0"
+          />
+        </div>
       </div>
-      <div style={S.formGroup}><label style={S.label}>Tags (comma separated)</label><input style={S.input} name="tags" value={form.tags} onChange={ch} placeholder="tag1, tag2" /></div>
+
+      {/* Category Dropdown + Brand (side by side) */}
+      <div style={S.formRow}>
+        <div style={S.formGroup}>
+          <label style={S.label}>
+            Category <span style={{ color: 'var(--danger)' }}>*</span>
+          </label>
+          <select
+            style={S.input}
+            name="category"
+            value={form.category}
+            onChange={ch}
+            required
+          >
+            <option value="">Select Category</option>
+            {safeCategories.length === 0 ? (
+              <option value="" disabled>
+                No categories yet — create one first
+              </option>
+            ) : (
+              safeCategories.map((c) => (
+                <option key={c._id} value={c._id}>
+                  {c.name}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+        <div style={S.formGroup}>
+          <label style={S.label}>Brand</label>
+          <input
+            style={S.input}
+            name="brand"
+            value={form.brand}
+            onChange={ch}
+            placeholder="Brand name"
+          />
+        </div>
+      </div>
+
+      {/* Tags */}
+      <div style={S.formGroup}>
+        <label style={S.label}>Tags (comma separated)</label>
+        <input
+          style={S.input}
+          name="tags"
+          value={form.tags}
+          onChange={ch}
+          placeholder="gold, luxury, wedding"
+        />
+      </div>
+
+      {/* Images */}
       <div style={S.formGroup}>
         <label style={S.label}>Images</label>
-        <div {...getRootProps()} style={{ ...S.dropzone, ...(isDragActive ? { borderColor: 'var(--primary)', background: 'var(--primary-bg)' } : {}) }}>
+        <div
+          {...getRootProps()}
+          style={{
+            ...S.dropzone,
+            ...(isDragActive
+              ? { borderColor: 'var(--primary)', background: 'var(--primary-bg)' }
+              : {})
+          }}
+        >
           <input {...getInputProps()} />
-          <IoCloudUpload style={{ fontSize: 36, color: 'var(--text-tertiary)', marginBottom: 4 }} />
-          <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}><span style={{ color: 'var(--primary)', fontWeight: 600 }}>Click to upload</span> or drag & drop</p>
-          <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>PNG, JPG, WebP up to 5MB</p>
+          <IoCloudUpload
+            style={{ fontSize: 36, color: 'var(--text-tertiary)', marginBottom: 4 }}
+          />
+          <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+            <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Click to upload</span> or
+            drag & drop
+          </p>
+          <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>
+            PNG, JPG, WebP up to 5MB
+          </p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))', gap: 10, marginTop: 12 }}>
-          {existing.map(img => (
-            <div key={img.publicId} style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', aspectRatio: '1', border: '1px solid var(--border-color)' }}>
-              <img src={img.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              <button type="button" onClick={() => { setRemoved(r => [...r, img.publicId]); setExisting(e => e.filter(i => i.publicId !== img.publicId)); }} style={S.imgRemoveBtn}><IoClose /></button>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))',
+            gap: 10,
+            marginTop: 12
+          }}
+        >
+          {existing.map((img) => (
+            <div
+              key={img.publicId || img.url}
+              style={{
+                position: 'relative',
+                borderRadius: 8,
+                overflow: 'hidden',
+                aspectRatio: '1',
+                border: '1px solid var(--border-color)'
+              }}
+            >
+              <img
+                src={img.url}
+                alt=""
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                referrerPolicy="no-referrer"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setRemoved((r) => [...r, img.publicId]);
+                  setExisting((e) => e.filter((i) => i.publicId !== img.publicId));
+                }}
+                style={S.imgRemoveBtn}
+              >
+                <IoClose />
+              </button>
             </div>
           ))}
           {images.map((f, i) => (
-            <div key={i} style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', aspectRatio: '1', border: '1px solid var(--border-color)' }}>
-              <img src={URL.createObjectURL(f)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              <button type="button" onClick={() => setImages(imgs => imgs.filter((_, idx) => idx !== i))} style={S.imgRemoveBtn}><IoClose /></button>
+            <div
+              key={i}
+              style={{
+                position: 'relative',
+                borderRadius: 8,
+                overflow: 'hidden',
+                aspectRatio: '1',
+                border: '1px solid var(--border-color)'
+              }}
+            >
+              <img
+                src={URL.createObjectURL(f)}
+                alt=""
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+              <button
+                type="button"
+                onClick={() => setImages((imgs) => imgs.filter((_, idx) => idx !== i))}
+                style={S.imgRemoveBtn}
+              >
+                <IoClose />
+              </button>
             </div>
           ))}
         </div>
       </div>
+
+      {/* Featured checkbox */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <input type="checkbox" name="isFeatured" checked={form.isFeatured} onChange={ch} id="feat" style={{ width: 18, height: 18, accentColor: 'var(--primary)' }} />
-        <label htmlFor="feat" style={{ cursor: 'pointer', fontWeight: 500, fontSize: 14 }}>Featured Product</label>
+        <input
+          type="checkbox"
+          name="isFeatured"
+          checked={form.isFeatured}
+          onChange={ch}
+          id="feat"
+          style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
+        />
+        <label htmlFor="feat" style={{ cursor: 'pointer', fontWeight: 500, fontSize: 14 }}>
+          Featured Product
+        </label>
       </div>
+
+      {/* Submit */}
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button type="submit" style={{ ...S.btnPrimary, opacity: loading ? 0.7 : 1 }} disabled={loading}>{loading ? 'Saving...' : product ? 'Update Product' : 'Create Product'}</button>
+        <button
+          type="submit"
+          style={{ ...S.btnPrimary, opacity: loading ? 0.7 : 1 }}
+          disabled={loading}
+        >
+          {loading ? 'Saving...' : product ? 'Update Product' : 'Create Product'}
+        </button>
       </div>
     </form>
   );
 }
 
 // ═══════════════════════════════════════════════════════════════════
-//  CATEGORIES PAGE
+//  CRASH-PROOF CATEGORIES PAGE
 // ═══════════════════════════════════════════════════════════════════
 
 function CategoriesPage() {
@@ -781,12 +1276,34 @@ function CategoriesPage() {
   const [delConfirm, setDelConfirm] = useState({ open: false, item: null });
   const toast = useToast();
 
-  const fetch = () => { api.getCategories().then(({ data }) => setCats(data.data)).catch(() => toast.error('Failed')).finally(() => setLoading(false)); };
-  useEffect(() => { fetch(); }, []);
+  const fetch = useCallback(() => {
+    api.getCategories()
+      .then(({ data }) => {
+        // Safe Array Extraction: Handles any backend response structure
+        const list = Array.isArray(data) ? data :
+                     Array.isArray(data?.data) ? data.data :
+                     Array.isArray(data?.categories) ? data.categories :
+                     Array.isArray(data?.data?.categories) ? data.data.categories : [];
+        setCats(list);
+      })
+      .catch(() => {
+        toast.error('Failed to load categories');
+        setCats([]);
+      })
+      .finally(() => setLoading(false));
+  }, [toast]);
+
+  useEffect(() => { fetch(); }, [fetch]);
 
   const handleSubmit = async (fd) => {
-    try { setFormLoading(true); if (editing) { await api.updateCategory(editing._id, fd); toast.success('Updated!'); } else { await api.createCategory(fd); toast.success('Created!'); } setModal(false); setEditing(null); fetch(); }
-    catch (err) { toast.error(err.response?.data?.message || 'Failed'); } finally { setFormLoading(false); }
+    try { 
+      setFormLoading(true); 
+      if (editing) { await api.updateCategory(editing._id, fd); toast.success('Updated!'); } 
+      else { await api.createCategory(fd); toast.success('Created!'); } 
+      setModal(false); setEditing(null); fetch(); 
+    }
+    catch (err) { toast.error(err.response?.data?.message || 'Failed'); } 
+    finally { setFormLoading(false); }
   };
 
   const handleDelete = async () => {
@@ -794,17 +1311,23 @@ function CategoriesPage() {
     catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
   };
 
+  const safeCats = Array.isArray(cats) ? cats : [];
+
   return (
     <div className="animate-fadeIn">
       <div style={S.pageHeader}>
-        <div><h1 style={S.pageTitle}>Categories</h1><p style={S.pageSub}>{cats.length} categories</p></div>
+        <div><h1 style={S.pageTitle}>Categories</h1><p style={S.pageSub}>{safeCats.length} categories</p></div>
         <button style={S.btnPrimary} onClick={() => { setEditing(null); setModal(true); }}><IoAdd /> Add Category</button>
       </div>
-      {loading ? <Loader /> : cats.length === 0 ? <EmptyState icon={<IoLayers />} title="No categories" desc="Create your first category" /> : (
+      {loading ? <Loader /> : safeCats.length === 0 ? <EmptyState icon={<IoLayers />} title="No categories" desc="Create your first category" /> : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
-          {cats.map(c => (
-            <div key={c._id} style={S.catCard} className="animate-fadeInUp">
-              {c.image?.url ? <img src={c.image.url} alt="" style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover' }} /> : <div style={{ width: 52, height: 52, borderRadius: 8, background: 'var(--primary-bg)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}><IoLayers /></div>}
+          {safeCats.map(c => (
+            <div key={c._id || Math.random()} style={S.catCard} className="animate-fadeInUp">
+              {c.image?.url ? (
+                <img src={c.image.url} alt="" style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover' }} referrerPolicy="no-referrer" />
+              ) : (
+                <div style={{ width: 52, height: 52, borderRadius: 8, background: 'var(--primary-bg)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}><IoLayers /></div>
+              )}
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 15, fontWeight: 700 }}>{c.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>/{c.slug}</div>
@@ -826,20 +1349,80 @@ function CategoriesPage() {
   );
 }
 
+ // ═══════════════════════════════════════════════════════════════════
+//  CATEGORY FORM COMPONENT
+// ═══════════════════════════════════════════════════════════════════
+
 function CategoryForm({ cat, onSubmit, loading }) {
   const [name, setName] = useState(cat?.name || '');
   const [desc, setDesc] = useState(cat?.description || '');
   const [image, setImage] = useState(null);
-  useEffect(() => { setName(cat?.name || ''); setDesc(cat?.description || ''); setImage(null); }, [cat]);
+
+  useEffect(() => {
+    setName(cat?.name || '');
+    setDesc(cat?.description || '');
+    setImage(null);
+  }, [cat]);
+
   const handleSubmit = (e) => {
-    e.preventDefault(); const fd = new FormData(); fd.append('name', name); fd.append('description', desc); if (image) fd.append('image', image); onSubmit(fd);
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append('name', name);
+    fd.append('description', desc);
+    if (image) fd.append('image', image);
+    onSubmit(fd);
   };
+
   return (
     <form onSubmit={handleSubmit}>
-      <div style={S.formGroup}><label style={S.label}>Name *</label><input style={S.input} value={name} onChange={e => setName(e.target.value)} required placeholder="e.g. Electronics" /></div>
-      <div style={S.formGroup}><label style={S.label}>Description</label><textarea style={{ ...S.input, minHeight: 80, resize: 'vertical' }} value={desc} onChange={e => setDesc(e.target.value)} placeholder="Optional..." /></div>
-      <div style={S.formGroup}><label style={S.label}>Image</label><input type="file" accept="image/*" onChange={e => setImage(e.target.files[0])} style={S.input} />{cat?.image?.url && !image && <img src={cat.image.url} alt="" style={{ width: 60, marginTop: 8, borderRadius: 6 }} />}</div>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}><button type="submit" style={{ ...S.btnPrimary, opacity: loading ? 0.7 : 1 }} disabled={loading}>{loading ? 'Saving...' : cat ? 'Update' : 'Create'}</button></div>
+      <div style={S.formGroup}>
+        <label style={S.label}>Name <span style={{ color: 'var(--danger)' }}>*</span></label>
+        <input 
+          style={S.input} 
+          value={name} 
+          onChange={e => setName(e.target.value)} 
+          required 
+          placeholder="e.g. Rings, Necklaces, Luxury Watches" 
+        />
+      </div>
+
+      <div style={S.formGroup}>
+        <label style={S.label}>Description</label>
+        <textarea 
+          style={{ ...S.input, minHeight: 80, resize: 'vertical' }} 
+          value={desc} 
+          onChange={e => setDesc(e.target.value)} 
+          placeholder="Optional description..." 
+        />
+      </div>
+
+      <div style={S.formGroup}>
+        <label style={S.label}>Category Image</label>
+        <input 
+          type="file" 
+          accept="image/*" 
+          onChange={e => setImage(e.target.files[0])} 
+          style={S.input} 
+        />
+        {cat?.image?.url && !image && (
+          <img 
+            src={cat.image.url} 
+            alt="Category Preview" 
+            style={{ width: 60, height: 60, objectFit: 'cover', marginTop: 8, borderRadius: 6 }} 
+            referrerPolicy="no-referrer"
+          />
+        )}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
+        <button 
+          type="submit" 
+          style={{ ...S.btnPrimary, opacity: loading ? 0.7 : 1 }} 
+          disabled={loading}
+        >
+          {loading ? 'Saving...' : cat ? 'Update Category' : 'Create Category'}
+        </button>
+      </div>
     </form>
   );
 }
@@ -1077,32 +1660,30 @@ function SettingsPage() {
 
 export default function Admin() {
   return (
-    <BrowserRouter>
-      <ThemeProvider>
-        <AuthProvider>
-          <ToastProvider>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/*" element={
-                <ProtectedRoute>
-                  <DashboardLayout>
-                    <Routes>
-                      <Route path="/" element={<DashboardPage />} />
-                      <Route path="/products" element={<ProductsPage />} />
-                      <Route path="/categories" element={<CategoriesPage />} />
-                      <Route path="/orders" element={<OrdersPage />} />
-                      <Route path="/users" element={<UsersPage />} />
-                      <Route path="/settings" element={<SettingsPage />} />
-                    </Routes>
-                  </DashboardLayout>
-                </ProtectedRoute>
-              } />
-            </Routes>
-            <style>{CSS}</style>
-          </ToastProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </BrowserRouter>
+    <ThemeProvider>
+      <AuthProvider>
+        <ToastProvider>
+          <Routes>
+            <Route path="login" element={<LoginPage />} /> {/* ✅ Relative Route Path */}
+            <Route path="*" element={
+              <ProtectedRoute>
+                <DashboardLayout>
+                  <Routes>
+                    <Route path="/" element={<DashboardPage />} />
+                    <Route path="products" element={<ProductsPage />} />     {/* ✅ Relative Route Path */}
+                    <Route path="categories" element={<CategoriesPage />} /> {/* ✅ Relative Route Path */}
+                    <Route path="orders" element={<OrdersPage />} />         {/* ✅ Relative Route Path */}
+                    <Route path="users" element={<UsersPage />} />           {/* ✅ Relative Route Path */}
+                    <Route path="settings" element={<SettingsPage />} />     {/* ✅ Relative Route Path */}
+                  </Routes>
+                </DashboardLayout>
+              </ProtectedRoute>
+            } />
+          </Routes>
+          <style>{CSS}</style>
+        </ToastProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 
@@ -1163,7 +1744,7 @@ const S = {
   modal: { background: 'var(--bg-secondary)', borderRadius: 14, width: '100%', maxHeight: '90vh', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' },
   modalHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 24px', borderBottom: '1px solid var(--border-color)' },
   modalCloseBtn: { width: 34, height: 34, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-tertiary)', color: 'var(--text-secondary)', fontSize: 20, border: 'none', cursor: 'pointer' },
-  loginPage: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)', padding: 20 },
+  loginPage: { minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)', padding: 20 },
   loginCard: { background: 'var(--bg-secondary)', borderRadius: 20, padding: '48px 40px', width: '100%', maxWidth: 420, boxShadow: '0 20px 40px rgba(0,0,0,0.3)' },
   loginLogo: { width: 56, height: 56, borderRadius: 16, background: 'linear-gradient(135deg, #6366f1, #4f46e5)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, margin: '0 auto 16px' },
   loginError: { background: 'rgba(239,68,68,0.1)', color: '#ef4444', padding: '10px 14px', borderRadius: 8, fontSize: 14, textAlign: 'center', marginBottom: 16 },

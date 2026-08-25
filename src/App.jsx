@@ -6,8 +6,13 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Homepage Route */}
         <Route path="/" element={<Homepage />} />
+
+        {/* Admin Route - Handles everything starting with /admin */}
         <Route path="/admin/*" element={<Admin />} />
+
+        {/* Fallback redirect */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
